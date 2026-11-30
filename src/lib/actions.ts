@@ -6,11 +6,12 @@ import { accounts } from './stores/accounts.svelte';
 import { art } from './art.svelte';
 import { cloud } from './stores/cloud.svelte';
 import { social } from './stores/social.svelte';
-import { STORES } from './stores-meta';
+import { LAUNCHER_DOWNLOAD, STORES } from './stores-meta';
 import { library } from './stores/library.svelte';
 import { updater } from './stores/update.svelte';
 import { runner } from './stores/runner.svelte';
 import { ui } from './stores/ui.svelte';
+import type { StoreId } from './types';
 import { plural } from './util/format';
 
 export function hideGame(id: string): void {
@@ -46,6 +47,24 @@ export const showLauncher = {
       .catch(() => {});
   }
 };
+
+/** Ouvre un launcher sur son accueil (`name` : jeu à chercher dans le magasin Epic) ;
+ *  absent de ce poste : sa page de téléchargement dans le navigateur. */
+export function openLauncher(store: StoreId, name = ''): void {
+  api
+    .openLauncher(store, name)
+    .then((ok) => {
+      if (ok) return;
+      const dl = LAUNCHER_DOWNLOAD[store];
+      if (!dl) {
+        ui.toast(`${STORES[store].launcher} n'est pas installé`, { error: true });
+        return;
+      }
+      ui.toast(`${STORES[store].launcher} n'est pas installé : page de téléchargement ouverte`);
+      return api.openGameLink(dl);
+    })
+    .catch((e) => ui.toast(String(e).replace(/^Error:\s*/, ''), { error: true }));
+}
 
 /** Demande confirmation dans Hangar avant de désinstaller. */
 export function uninstallGame(id: string): void {

@@ -292,12 +292,18 @@ fn protocol_known(scheme: &str) -> bool {
 }
 
 /// Launcher maison d'un jeu (celui qu'exige sa fiche Steam : Ubisoft Connect pour Rainbow Six
-/// Siege...), ouvert sur son accueil ; Epic sur la recherche du nom du jeu. Battle.net partout,
-/// les autres sous Windows. None : launcher absent de ce poste ou inconnu.
+/// Siege...), ou d'une catégorie de la bibliothèque, ouvert sur son accueil ; Epic sur la
+/// recherche du nom du jeu quand il y en a un. Steam et Battle.net partout, GOG Galaxy et Epic
+/// aussi sous macOS, les autres sous Windows. None : launcher absent de ce poste ou inconnu.
 pub fn launcher_home(store: &str, name: &str) -> Option<Launch> {
     let uri = |scheme: &str, target: &str| protocol_known(scheme).then(|| crate::model::uri(target));
     match store {
+        "steam" => crate::scanner::steam::steam_root().map(|_| crate::model::uri("steam://open/main")),
         "battlenet" => uri("battlenet", "battlenet://"),
+        "gog" => crate::scanner::gog::galaxy_client().map(|p| crate::model::exe(&p, "")),
+        "epic" if cfg!(target_os = "macos") => {
+            crate::scanner::epic::launcher_installed().then(|| crate::model::uri("com.epicgames.launcher://store"))
+        }
         _ if !cfg!(windows) => None,
         "ubisoft" => uri("uplay", "uplay://"),
         "ea" => uri("origin2", "origin2://library/open"),
@@ -307,9 +313,14 @@ pub fn launcher_home(store: &str, name: &str) -> Option<Launch> {
             let client = crate::scanner::riot::client()?;
             Some(Launch { kind: "exe".into(), target: client, args: String::new(), cwd: None })
         }
+        "xbox" => crate::scanner::launcher_present("xbox")
+            .then(|| crate::model::uri(format!("shell:AppsFolder\\{XBOX_APP}"))),
         _ => None,
     }
 }
+
+/// Application Xbox de Windows (identifiant d'app du paquet Microsoft.GamingApp).
+const XBOX_APP: &str = "Microsoft.GamingApp_8wekyb3d8bbwe!Microsoft.Xbox.App";
 
 /// Processus qui portent les fenêtres d'un launcher (noms en minuscules), pour les ramener
 /// devant Hangar.

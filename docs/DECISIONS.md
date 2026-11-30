@@ -460,3 +460,7 @@ La jaquette générée prend la teinte dominante de cette icône (calculée par 
 ## Discord : la jaquette choisie par l'utilisateur (23 nov. 2026)
 
 Une jaquette choisie dans « Changer la jaquette » passe avant celle trouvée automatiquement (SteamGridDB...) dans la présence Discord : choix Steam = portrait Steam de cet appid ; image importée = réduite en PNG 256 px (crate `image`) et hébergée par `POST /icons` comme les icônes d'exe. Envoi impossible : logo Hangar.
+
+## Ouvrir un launcher depuis sa catégorie (30 nov. 2026)
+
+Filtre de la bibliothèque sur un store : bouton « Ouvrir <launcher> » (classe `btn`, icône `external`) dans l'en-tête, à gauche du tri, comme « Renommer » dans une collection. Il réutilise `open_launcher` (`launcher_home`), étendu à Steam (`steam://open/main`, client présent), GOG Galaxy (son exe, l'app sous macOS), Xbox (`shell:AppsFolder\Microsoft.GamingApp_8wekyb3d8bbwe!Microsoft.Xbox.App`) et Epic sous macOS. Absent : toast et page de téléchargement (`LAUNCHER_DOWNLOAD` dans `stores-meta.ts`, partagé avec la popup d'installation). Pas de bouton pour Local et Ajoutés, ni pour les launchers sans version native sous macOS et Linux.

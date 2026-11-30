@@ -7,12 +7,13 @@
   import GameCard from '../components/GameCard.svelte';
   import Icon from '../components/Icon.svelte';
   import Segmented from '../components/Segmented.svelte';
-  import { STORES } from '../stores-meta';
+  import { STORES, launcherOpenable } from '../stores-meta';
+  import { openLauncher } from '../actions';
   import { library, presentStores } from '../stores/library.svelte';
   import { ui } from '../stores/ui.svelte';
   import type { Game, SortKey, StoreId } from '../types';
   import { formatNumber, hours, plural, sizeLabel } from '../util/format';
-  import { isLinux } from '../util/platform';
+  import { isLinux, isMac } from '../util/platform';
   const VIRTUAL_FROM = 150;
   const MIN_CARD = 172;
   const GAP_X = 20;
@@ -205,6 +206,11 @@
       {/if}
     </div>
     <span class="grow"></span>
+    {#if !coll && ui.store !== 'all' && launcherOpenable(ui.store, isMac, isLinux)}
+      <button class="btn" onclick={() => openLauncher(ui.store as StoreId)}
+        ><Icon name="external" size={15} />Ouvrir {STORES[ui.store].launcher}</button
+      >
+    {/if}
     {#if coll && !renaming}
       <button class="btn" onclick={startRename}><Icon name="edit" size={15} />Renommer</button>
       <button class="btn danger" onclick={deleteColl}><Icon name="trash" size={15} />Supprimer</button>

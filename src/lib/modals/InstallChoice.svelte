@@ -8,6 +8,7 @@
   import { untrack } from 'svelte';
   import Icon from '../components/Icon.svelte';
   import Modal from '../components/Modal.svelte';
+  import { openLauncher } from '../actions';
   import { attachElsewhere } from '../ghosts';
   import { api } from '../api';
   import { library } from '../stores/library.svelte';
@@ -17,16 +18,6 @@
   import { manualGameFrom } from '../util/games';
   import { isLinux, isMac } from '../util/platform';
   import { linkDomain, storePageOf, type StorePage } from '../util/sync';
-
-  // Page de téléchargement d'un launcher absent de ce poste (ouverte dans le navigateur).
-  const DOWNLOAD: Partial<Record<StorePage, string>> = {
-    ubisoft: 'https://www.ubisoft.com/fr-fr/ubisoft-connect/download',
-    ea: 'https://www.ea.com/fr/ea-app',
-    battlenet: 'https://download.battle.net/',
-    rockstar: 'https://www.rockstargames.com/fr/downloads',
-    riot: 'https://www.riotgames.com/fr',
-    epic: 'https://store.epicgames.com/fr/download'
-  };
 
   let { game, social }: { game?: Game; social?: SocialGame } = $props();
 
@@ -75,15 +66,7 @@
     if (!l) return;
     const n = name;
     close();
-    api
-      .openLauncher(l, n)
-      .then((ok) => {
-        const dl = DOWNLOAD[l];
-        if (ok || !dl) return;
-        ui.toast(`${STORES[l].launcher} n'est pas installé : page de téléchargement ouverte`);
-        return api.openGameLink(dl);
-      })
-      .catch(fail);
+    openLauncher(l, n);
   }
 
   // Page Steam du jeu : dans le client Steam (démarré au besoin), le navigateur en secours.
