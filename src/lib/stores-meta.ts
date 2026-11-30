@@ -42,3 +42,23 @@ export const ACCENTS: { name: string; color: string }[] = [
   { name: 'Vert', color: '#22c55e' },
   { name: 'Ambre', color: '#f59e0b' }
 ];
+
+// Page de téléchargement d'un launcher absent de ce poste (ouverte dans le navigateur).
+export const LAUNCHER_DOWNLOAD: Partial<Record<StoreId, string>> = {
+  steam: 'https://store.steampowered.com/about/',
+  epic: 'https://store.epicgames.com/fr/download',
+  gog: 'https://www.gog.com/fr/galaxy',
+  ubisoft: 'https://www.ubisoft.com/fr-fr/ubisoft-connect/download',
+  ea: 'https://www.ea.com/fr/ea-app',
+  battlenet: 'https://download.battle.net/',
+  rockstar: 'https://www.rockstargames.com/fr/downloads',
+  riot: 'https://www.riotgames.com/fr',
+  xbox: 'https://www.xbox.com/fr-FR/apps/xbox-app-for-pc'
+};
+
+/** Stores dont Hangar sait ouvrir le launcher sur ce système (bouton des catégories). */
+export function launcherOpenable(store: StoreId, mac: boolean, linux: boolean): boolean {
+  if (linux) return store === 'steam';
+  if (mac) return ['steam', 'epic', 'gog', 'battlenet'].includes(store);
+  return store !== 'local' && store !== 'manual';
+}

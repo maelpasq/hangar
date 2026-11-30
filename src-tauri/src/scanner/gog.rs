@@ -61,15 +61,25 @@ pub fn detect() -> Vec<Game> {
 
 /// GOG Galaxy est-il installé ? (sa base reste sur le disque après une désinstallation)
 pub fn galaxy_installed() -> bool {
+    galaxy_client().is_some()
+}
+
+/// Client GOG Galaxy de ce poste : `GalaxyClient.exe` sous Windows, l'app sous macOS.
+pub fn galaxy_client() -> Option<std::path::PathBuf> {
     #[cfg(windows)]
     {
         use super::registry::{reg_str, HKLM};
         reg_str(HKLM, r"SOFTWARE\WOW6432Node\GOG.com\GalaxyClient\paths", "client")
-            .is_some_and(|d| std::path::Path::new(&d).join("GalaxyClient.exe").is_file())
+            .map(|d| std::path::Path::new(&d).join("GalaxyClient.exe"))
+            .filter(|exe| exe.is_file())
     }
     #[cfg(not(windows))]
     {
-        super::mac_app("GOG Galaxy")
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        [std::path::PathBuf::from("/Applications"), home.join("Applications")]
+            .into_iter()
+            .map(|d| d.join("GOG Galaxy.app"))
+            .find(|app| app.is_dir())
     }
 }
 

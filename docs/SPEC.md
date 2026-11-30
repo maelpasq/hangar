@@ -72,6 +72,7 @@ Premier lancement (aucun historique) : le carrousel montre les jeux avec banniè
 - Titre « Bibliothèque », « Favoris » ou le nom du store filtré ; sous-titre « N jeux · N heures de jeu au total ».
 - Tri segmenté : Récents, A-Z, Temps de jeu. Le choix est mémorisé.
 - Puces de filtre : « Tous » puis chaque store présent avec son compteur.
+- Filtre sur un store : bouton « Ouvrir <launcher> » à gauche du tri, qui ouvre le launcher sur son accueil et le passe devant Hangar (Windows : tous les launchers ; macOS : Steam, Epic Games, GOG Galaxy, Battle.net ; Linux : Steam). Launcher absent de ce poste : toast et sa page de téléchargement dans le navigateur.
 - Grille de jaquettes 2:3 (min 172 px de large), nom, « Store · N h ».
 - Survol d'une jaquette : elle se soulève, anneau lumineux couleur d'accent, bouton blanc « Lancer » qui glisse en bas, étoile favori en haut à droite.
 - Clic sur la jaquette : page du jeu. Bouton « Lancer » ou double-clic : lance le jeu. Clic droit : menu contextuel (Jouer, Ajouter/Retirer des favoris, Collections, Renommer, Changer la jaquette, Ouvrir le dossier, Désinstaller, Masquer).
