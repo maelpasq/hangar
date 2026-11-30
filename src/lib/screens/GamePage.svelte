@@ -1,6 +1,6 @@
 <script lang="ts">
   // Fiche d'un jeu : bannière, jaquette, Jouer, activité, informations, jeux similaires.
-  import { hideGame, openFolder, uninstallGame, updateGame } from '../actions';
+  import { hideGame, openFolder, openLauncher, uninstallGame, updateGame } from '../actions';
   import { attachElsewhere } from '../ghosts';
   import { api } from '../api';
   import { art } from '../art.svelte';
@@ -12,7 +12,8 @@
   import PlayButton from '../components/PlayButton.svelte';
   import StoreLogo from '../components/StoreLogo.svelte';
   import { STORE_LOGOS } from '../store-logos';
-  import { STORES } from '../stores-meta';
+  import { STORES, launcherOpenable } from '../stores-meta';
+  import { isLinux, isMac } from '../util/platform';
   import { cloud } from '../stores/cloud.svelte';
   import { library } from '../stores/library.svelte';
   import { runner } from '../stores/runner.svelte';
@@ -156,6 +157,11 @@
           {#if game.updatePending && !game.notInstalled}
             <button class="ghost stop" onclick={() => runner.play(game.id)}><Icon name="play" size={15} />Jouer</button>
           {/if}
+        {/if}
+        {#if launcherOpenable(game.store, isMac, isLinux)}
+          <button class="ghost stop" onclick={() => openLauncher(game.store)}
+            ><Icon name="external" size={15} />Ouvrir {st.launcher}</button
+          >
         {/if}
         <FavButton gameId={game.id} variant="ghost" size={52} />
         <span class="via">{via} {#if STORE_LOGOS[game.store]}<StoreLogo store={game.store} size={14} />{/if} {game.launcherName}</span>

@@ -85,7 +85,7 @@ Premier lancement (aucun historique) : le carrousel montre les jeux avec banniè
 
 - Bannière pleine largeur (420 px) qui passe sous la barre du haut, avec un lent zoom (Ken Burns). Sans bannière : la jaquette floutée.
 - Jaquette (230 px) qui chevauche la bannière, apparition avec un léger rebond puis flottement.
-- Pastille « Store · genre », titre, bouton **Jouer** (ou état « En cours · mm:ss » + bouton « Arrêter » quand le jeu tourne), bouton favori, texte « Se lance via <launcher> ».
+- Pastille « Store · genre », titre, bouton **Jouer** (ou état « En cours · mm:ss » + bouton « Arrêter » quand le jeu tourne), bouton « Ouvrir <launcher> » (mêmes launchers et même comportement que dans la bibliothèque filtrée sur un store), bouton favori, texte « Se lance via <launcher> ».
 - **Activité** : 4 tuiles (Temps de jeu, Dernière session, Lancements, Taille sur le disque) et un histogramme des 14 derniers jours (heures par jour, barre du jour en couleur d'accent).
 - **Informations** : Emplacement, Lanceur, Ajouté le (date de première détection). Actions : Ouvrir le dossier, Renommer, Changer la jaquette, Masquer de la bibliothèque.
 - **Aussi dans ta bibliothèque** : jeux du même store ou du même genre.
