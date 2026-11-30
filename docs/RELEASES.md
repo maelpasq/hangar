@@ -67,6 +67,14 @@ Si un build échoue : corrige, committe, puis publie un nouveau `patch`. Ne dép
 
 Une entrée par version, la plus récente en haut. La description s'adresse aux utilisateurs.
 
+### 1.2.31 - 30 novembre 2026
+Tes launchers sont à un clic : ouvre Steam, Epic, GOG Galaxy ou les autres depuis Hangar, directement sur la page du jeu quand c'est possible.
+
+#### Nouveautés
+- **Ouvrir le launcher d'une catégorie** : quand la bibliothèque est filtrée sur un store, un bouton « Ouvrir » suivi du nom du launcher (par exemple « Ouvrir Steam ») à gauche du tri ouvre ce launcher et le passe devant Hangar. S'il n'est pas installé sur ce PC, Hangar ouvre sa page de téléchargement.
+- **Ouvrir un jeu dans son launcher** : sur la page d'un jeu, à côté de « Jouer », le même bouton ouvre le launcher directement sur ce jeu : sa fiche dans la bibliothèque Steam, sa vue dans GOG Galaxy, son onglet dans Battle.net, sa page du Microsoft Store pour un jeu Xbox, sa recherche dans le magasin Epic. Ubisoft Connect, Riot et l'EA app s'ouvrent sur leur accueil.
+- Sous Windows, tous les launchers sont pris en charge ; sous macOS, Steam, Epic Games, GOG Galaxy et Battle.net ; sous Linux, Steam.
+
 ### 1.2.30 - 19 novembre 2026
 De nouveaux badges arrivent sur les profils, et Hangar suit mieux les jeux qui se relancent tout seuls après une mise à jour.
 
