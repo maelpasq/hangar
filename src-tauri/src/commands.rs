@@ -413,11 +413,16 @@ pub async fn open_store_page(id: String, name: String) -> Result<(), String> {
 }
 
 /// Ouvre le launcher maison d'un jeu vu ailleurs (`store` : ubisoft, ea, battlenet...), qui passe
-/// devant Hangar. Faux : launcher absent de ce poste (l'interface propose de le télécharger).
+/// devant Hangar. Avec `id` (jeu de la bibliothèque), le launcher s'ouvre sur la page du jeu quand
+/// il en a une. Faux : launcher absent de ce poste (l'interface propose de le télécharger).
 #[tauri::command]
-pub async fn open_launcher(store: String, name: String) -> Result<bool, String> {
+pub async fn open_launcher(store: String, name: String, id: Option<String>) -> Result<bool, String> {
     let s = store.clone();
-    let Some(home) = blocking(move || launcher::launcher_home(&s, &name)).await? else {
+    let home = blocking(move || match id {
+        Some(id) => launcher::game_page(&s, &id, &name),
+        None => launcher::launcher_home(&s, &name),
+    });
+    let Some(home) = home.await? else {
         log::info!("launcher « {store} » absent de ce poste");
         return Ok(false);
     };

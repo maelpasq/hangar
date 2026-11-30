@@ -319,6 +319,30 @@ pub fn launcher_home(store: &str, name: &str) -> Option<Launch> {
     }
 }
 
+/// Page d'un jeu de la bibliothèque dans son launcher (`id` : identifiant Hangar, `steam:730`...) :
+/// fiche de la bibliothèque Steam, vue du jeu dans GOG Galaxy, onglet du jeu dans Battle.net,
+/// page du Microsoft Store pour un jeu Xbox. Les autres launchers n'ont pas de lien vers un jeu
+/// qui ne le lance pas (Ubisoft, Riot) : ils s'ouvrent comme `launcher_home` (Epic sur la
+/// recherche du nom, EA sur sa bibliothèque). None : launcher absent de ce poste ou inconnu.
+pub fn game_page(store: &str, id: &str, name: &str) -> Option<Launch> {
+    let key = id.split_once(':').filter(|(s, _)| *s == store).map(|(_, k)| k).unwrap_or("");
+    let ok = |f: fn(char) -> bool| !key.is_empty() && key.len() <= 200 && key.chars().all(f);
+    let page = match store {
+        "steam" if ok(|c| c.is_ascii_digit()) => crate::scanner::steam::steam_root()
+            .map(|_| crate::model::uri(format!("steam://nav/games/details/{key}"))),
+        "gog" if ok(|c| c.is_ascii_digit()) => crate::scanner::gog::galaxy_client()
+            .map(|_| crate::model::uri(format!("goggalaxy://openGameView/{key}"))),
+        "battlenet" if ok(|c| c.is_ascii_alphanumeric()) => {
+            protocol_known("battlenet").then(|| crate::model::uri(format!("battlenet://{key}")))
+        }
+        "xbox" if cfg!(windows) && ok(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-')) => {
+            Some(crate::model::uri(format!("ms-windows-store://pdp/?PFN={key}")))
+        }
+        _ => None,
+    };
+    page.or_else(|| launcher_home(store, name))
+}
+
 /// Application Xbox de Windows (identifiant d'app du paquet Microsoft.GamingApp).
 const XBOX_APP: &str = "Microsoft.GamingApp_8wekyb3d8bbwe!Microsoft.Xbox.App";
 

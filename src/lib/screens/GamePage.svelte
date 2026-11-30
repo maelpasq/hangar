@@ -159,7 +159,7 @@
           {/if}
         {/if}
         {#if launcherOpenable(game.store, isMac, isLinux)}
-          <button class="ghost stop" onclick={() => openLauncher(game.store)}
+          <button class="ghost stop" onclick={() => openLauncher(game.store, game.name, game.id)}
             ><Icon name="external" size={15} />Ouvrir {st.launcher}</button
           >
         {/if}

@@ -48,11 +48,12 @@ export const showLauncher = {
   }
 };
 
-/** Ouvre un launcher sur son accueil (`name` : jeu à chercher dans le magasin Epic) ;
- *  absent de ce poste : sa page de téléchargement dans le navigateur. */
-export function openLauncher(store: StoreId, name = ''): void {
+/** Ouvre un launcher sur son accueil (`name` : jeu à chercher dans le magasin Epic), ou sur la
+ *  page du jeu `id` de la bibliothèque quand il en a une ; absent de ce poste : sa page de
+ *  téléchargement dans le navigateur. */
+export function openLauncher(store: StoreId, name = '', id?: string): void {
   api
-    .openLauncher(store, name)
+    .openLauncher(store, name, id)
     .then((ok) => {
       if (ok) return;
       const dl = LAUNCHER_DOWNLOAD[store];
