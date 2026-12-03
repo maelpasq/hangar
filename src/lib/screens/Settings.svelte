@@ -1,7 +1,7 @@
 <script lang="ts">
   // Paramètres : une navigation par section à gauche, une section à la fois à droite.
   // Chaque section est une suite de groupes (carte) faits de lignes « libellé + aide | réglage ».
-  import { addFolder, removeFolder } from '../actions';
+  import { addFolder, removeFolder, removeManualGame } from '../actions';
   import { contextMenu, copyText } from '../menus';
   import { api } from '../api';
   import { art } from '../art.svelte';
@@ -1067,12 +1067,12 @@
                       { label: 'Voir la fiche', icon: 'grid', run: () => ui.open(g.id) },
                       { label: 'Copier le chemin', icon: 'copy', run: () => copyText(g.launch.target, 'Chemin copié.') },
                       'sep',
-                      { label: 'Retirer de Hangar', icon: 'trash', danger: true, run: () => library.removeManual(g.id) }
+                      { label: 'Retirer de Hangar', icon: 'trash', danger: true, run: () => removeManualGame(g.id) }
                     ]
                   }))}
                 >
                   <span class="txt"><span class="lbl ell">{library.name(g)}</span><span class="hint mono ell">{g.launch.target}</span></span>
-                  <button class="btn-s danger" onclick={() => library.removeManual(g.id)}><Icon name="trash" size={15} />Retirer</button>
+                  <button class="btn-s danger" onclick={() => removeManualGame(g.id)}><Icon name="trash" size={15} />Retirer</button>
                 </div>
               {:else}
                 <p class="sempty">Aucun jeu ajouté à la main.</p>

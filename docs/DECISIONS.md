@@ -464,3 +464,7 @@ Une jaquette choisie dans « Changer la jaquette » passe avant celle trouvée a
 ## Ouvrir un launcher depuis sa catégorie (30 nov. 2026)
 
 Filtre de la bibliothèque sur un store : bouton « Ouvrir <launcher> » (classe `btn`, icône `external`) dans l'en-tête, à gauche du tri, comme « Renommer » dans une collection. Il réutilise `open_launcher` (`launcher_home`), étendu à Steam (`steam://open/main`, client présent), GOG Galaxy (son exe, l'app sous macOS), Xbox (`shell:AppsFolder\Microsoft.GamingApp_8wekyb3d8bbwe!Microsoft.Xbox.App`) et Epic sous macOS. Absent : toast et page de téléchargement (`LAUNCHER_DOWNLOAD` dans `stores-meta.ts`, partagé avec la popup d'installation). Pas de bouton pour Local et Ajoutés, ni pour les launchers sans version native sous macOS et Linux.
+
+## Apps du Microsoft Store ajoutées à la main (3 déc. 2026)
+
+Une app du Store ajoutée à la main pointe dans `WindowsApps\Nom_Version_Archi__Editeur\...` : le dossier change à chaque mise à jour de l'app. Plutôt que de réécrire le jeu (son identifiant, ses sessions et ses favoris reposent sur l'ancien chemin), Hangar retrouve au lancement et à « Ouvrir le dossier » le dossier de la version installée dans le registre (`AppModel\Repository\Packages`, valeur `PackageRootFolder`), même nom et même éditeur (`launcher::follow_package`). Un jeu ajouté à la main se retire de Hangar depuis son menu et sa fiche (« Retirer de Hangar », avec « Annuler ») au lieu de « Masquer ».

@@ -2,7 +2,7 @@
 // listes d'actions de chaque élément (jeu, joueur, collection, store...).
 
 import type { Attachment } from 'svelte/attachments';
-import { hideGame, openFolder, refreshAll, uninstallGame, updateGame } from './actions';
+import { hideGame, openFolder, refreshAll, removeManualGame, uninstallGame, updateGame } from './actions';
 import { attachElsewhere, hideElsewhere } from './ghosts';
 import { STORES } from './stores-meta';
 import { library } from './stores/library.svelte';
@@ -140,7 +140,10 @@ export function gameItems(id: string): MenuItem[] {
           { label: 'Désinstaller', icon: 'package', run: () => uninstallGame(id), disabled: running }
         ] satisfies MenuItem[])),
     'sep',
-    { label: 'Masquer', icon: 'eyeOff', run: () => hideGame(id), danger: true }
+    // Jeu ajouté à la main : on le retire (le masquer le laisserait dans la liste des ajouts).
+    game.store === 'manual'
+      ? { label: 'Retirer de Hangar', icon: 'trash', run: () => removeManualGame(id), danger: true }
+      : { label: 'Masquer', icon: 'eyeOff', run: () => hideGame(id), danger: true }
   ];
 }
 

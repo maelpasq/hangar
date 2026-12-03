@@ -27,6 +27,35 @@ export function hideGame(id: string): void {
   });
 }
 
+/** Retire de Hangar un jeu ajouté à la main (rien n'est supprimé du disque), avec « Annuler ». */
+export function removeManualGame(id: string): void {
+  const s = library.state;
+  const g = s.manualGames.find((x) => x.id === id);
+  if (!g) return;
+  const name = library.name(g);
+  const snap = {
+    fav: s.favorites.includes(id),
+    portable: s.portable[id],
+    link: s.installLinks[id],
+    alias: s.cloud.aliases[id]
+  };
+  library.removeManual(id);
+  if (ui.screen === 'game' && ui.gameId === id) ui.back();
+  ui.toast(`${name} retiré de Hangar`, {
+    action: {
+      label: 'Annuler',
+      run: () => {
+        library.addManual(g);
+        if (snap.fav && !s.favorites.includes(id)) s.favorites = [...s.favorites, id];
+        if (snap.portable) s.portable[id] = snap.portable;
+        if (snap.link) s.installLinks[id] = snap.link;
+        if (snap.alias) s.cloud.aliases[id] = snap.alias;
+        library.save();
+      }
+    }
+  });
+}
+
 export async function openFolder(id: string): Promise<void> {
   const g = library.get(id);
   if (!g?.installDir) return;

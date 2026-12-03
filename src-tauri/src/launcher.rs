@@ -124,6 +124,69 @@ fn open(target: &str, args: &str, cwd: Option<&str>) -> Result<(), String> {
     shell_open(target, args, cwd, "open")
 }
 
+/// Chemin dans le dossier d'une app du Microsoft Store (`...\WindowsApps\Nom_Version_Archi_Ressource_Editeur\reste`) :
+/// (nom, archi, éditeur, reste). Le dossier porte la version : il change à chaque mise à jour de l'app.
+fn package_parts(path: &str) -> Option<(String, String, String, String)> {
+    let p = path.replace('/', "\\");
+    let at = p.to_lowercase().find("\\windowsapps\\")? + "\\windowsapps\\".len();
+    let (full, rest) = p[at..].split_once('\\').unwrap_or((&p[at..], ""));
+    let parts: Vec<&str> = full.split('_').collect();
+    if parts.len() != 5 || parts[0].is_empty() || parts[4].is_empty() {
+        return None;
+    }
+    Some((parts[0].into(), parts[2].into(), parts[4].into(), rest.into()))
+}
+
+/// Même chemin dans la version installée de l'app du Store, si l'ancien n'existe plus.
+#[cfg(windows)]
+pub fn current_package_path(path: &str) -> Option<String> {
+    use winreg::{enums::HKEY_CURRENT_USER, RegKey};
+    if Path::new(path).exists() {
+        return None;
+    }
+    let (name, arch, publisher, rest) = package_parts(path)?;
+    let repo = RegKey::predef(HKEY_CURRENT_USER)
+        .open_subkey(r"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages")
+        .ok()?;
+    let (pre, post) = (format!("{name}_").to_lowercase(), format!("_{publisher}").to_lowercase());
+    let mut found: Vec<(bool, String)> = repo
+        .enum_keys()
+        .flatten()
+        .filter(|k| k.to_lowercase().starts_with(&pre) && k.to_lowercase().ends_with(&post))
+        .filter_map(|k| {
+            let root: String = repo.open_subkey(&k).ok()?.get_value("PackageRootFolder").ok()?;
+            let full = if rest.is_empty() { root } else { format!("{}\\{rest}", root.trim_end_matches('\\')) };
+            let same_arch = package_parts(&full).is_some_and(|(_, a, _, _)| a.eq_ignore_ascii_case(&arch));
+            Path::new(&full).exists().then_some((same_arch, full))
+        })
+        .collect();
+    // La même architecture d'abord.
+    found.sort_by_key(|(same, _)| !*same);
+    found.into_iter().next().map(|(_, p)| p)
+}
+
+#[cfg(not(windows))]
+pub fn current_package_path(_path: &str) -> Option<String> {
+    None
+}
+
+/// Jeu ajouté depuis le dossier d'une app du Store qui s'est mise à jour depuis : ses chemins
+/// suivent la version installée. Vrai si un chemin a changé.
+pub fn follow_package(g: &mut crate::model::Game) -> bool {
+    if g.launch.kind != "exe" {
+        return false;
+    }
+    let Some(target) = current_package_path(&g.launch.target) else { return false };
+    log::info!("{} : app du Store mise à jour, lancée depuis {target}", g.id);
+    g.launch.target = target;
+    for p in [&mut g.launch.cwd, &mut g.install_dir].into_iter().flatten() {
+        if let Some(n) = current_package_path(p) {
+            *p = n;
+        }
+    }
+    true
+}
+
 /// Lance un jeu selon sa description de lancement.
 pub fn launch(l: &Launch) -> Result<(), String> {
     if l.target.trim().is_empty() {
@@ -136,10 +199,11 @@ pub fn launch(l: &Launch) -> Result<(), String> {
 }
 
 pub fn open_folder(path: &str) -> Result<(), String> {
-    if !Path::new(path).is_dir() {
+    let path = current_package_path(path).unwrap_or_else(|| path.to_string());
+    if !Path::new(&path).is_dir() {
         return Err("Dossier introuvable.".into());
     }
-    shell_open(path, "", None, "explore")
+    shell_open(&path, "", None, "explore")
 }
 
 /// Où se désinstalle un jeu : (cible à ouvrir, message pour l'utilisateur).
@@ -453,4 +517,14 @@ mod tests {
         let l = Launch { kind: "exe".into(), target: r"Z:\absent\jeu.exe".into(), args: String::new(), cwd: None };
         assert!(launch(&l).unwrap_err().contains("introuvable"));
     }
-}
+
+    #[test]
+    fn chemin_app_du_store() {
+        let p = r"C:\Program Files\WindowsApps\Claude_6.28899.6.0_x64__pzs8sxrjxfjjc\app\claude.exe";
+        let (n, a, e, r) = package_parts(p).unwrap();
+        assert_eq!((n.as_str(), a.as_str(), e.as_str(), r.as_str()), ("Claude", "x64", "pzs8sxrjxfjjc", r"app\claude.exe"));
+        assert_eq!(package_parts(r"C:\Program Files\WindowsApps\Claude_6.28899.6.0_x64__pzs8sxrjxfjjc").unwrap().3, "");
+        assert!(package_parts(r"D:\Jeux\Jeu\jeu.exe").is_none());
+        assert!(package_parts(r"C:\Program Files\WindowsApps\Deleted\x.exe").is_none());
+        assert!(current_package_path(r"Z:\absent\WindowsApps\Rien_1.0_x64__abc\x.exe").is_none());
+    }}

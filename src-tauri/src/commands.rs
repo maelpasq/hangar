@@ -616,10 +616,16 @@ pub async fn launch_game(app: AppHandle, ctx: Ctxs<'_>, game_id: String) -> Resu
         log::warn!("lancement de {game_id} impossible : {message}");
         let _ = app.emit("launch://failed", FailedEvent { game_id: game_id.clone(), message });
     };
-    let Some(game) = ctx.known.get(&game_id) else {
+    let Some(mut game) = ctx.known.get(&game_id) else {
         fail("Ce jeu n'est plus dans la bibliothèque. Actualise-la puis réessaie.".into());
         return Ok(());
     };
+    // App du Store ajoutée à la main : son dossier change de nom à chaque mise à jour.
+    let game = blocking(move || {
+        launcher::follow_package(&mut game);
+        game
+    })
+    .await?;
     let launch = game.launch.clone();
     match blocking(move || launcher::launch(&launch)).await? {
         Ok(()) => {

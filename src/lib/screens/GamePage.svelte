@@ -1,6 +1,6 @@
 <script lang="ts">
   // Fiche d'un jeu : bannière, jaquette, Jouer, activité, informations, jeux similaires.
-  import { hideGame, openFolder, openLauncher, uninstallGame, updateGame } from '../actions';
+  import { hideGame, openFolder, openLauncher, removeManualGame, uninstallGame, updateGame } from '../actions';
   import { attachElsewhere } from '../ghosts';
   import { api } from '../api';
   import { art } from '../art.svelte';
@@ -288,9 +288,15 @@
           ><Icon name="folder" size={17} />J'ai déjà ce jeu : choisir l'exécutable</button
         >
       {/if}
-      <button class="act red" onclick={() => hideGame(game.id)}
-        ><Icon name="eyeOff" size={17} />{game.elsewhere ? 'Masquer sur ce PC' : 'Masquer de la bibliothèque'}</button
-      >
+      {#if game.store === 'manual'}
+        <button class="act red" onclick={() => removeManualGame(game.id)}
+          ><Icon name="trash" size={17} />Retirer de Hangar</button
+        >
+      {:else}
+        <button class="act red" onclick={() => hideGame(game.id)}
+          ><Icon name="eyeOff" size={17} />{game.elsewhere ? 'Masquer sur ce PC' : 'Masquer de la bibliothèque'}</button
+        >
+      {/if}
     </section>
   </div>
 
