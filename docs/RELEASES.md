@@ -278,6 +278,10 @@ Première version publique de Hangar 2 : interface Svelte fidèle à la maquette
 
 Une entrée par correctif (4e chiffre), le plus récent en haut, écrite avant `npm run correctif`. Ce n'est pas une patch note : la release du correctif reprend toutes les entrées de sa version de base, et Hangar les montre (celles plus récentes que la version installée) dans une fenêtre avant d'installer. Une puce par correction, courte, pour les utilisateurs.
 
+### 1.2.31.2 - 3 décembre 2026
+
+- Plusieurs jeux lancés : un clic sur la carte « En jeu » de la barre latérale permet de choisir le jeu montré sur Discord et à tes amis.
+
 ### 1.2.31.1 - 3 décembre 2026
 
 - Une app du Microsoft Store ajoutée à la main (Claude, par exemple) se lance de nouveau après ses mises à jour, au lieu d'afficher « introuvable ».
