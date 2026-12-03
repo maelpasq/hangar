@@ -468,3 +468,7 @@ Filtre de la bibliothèque sur un store : bouton « Ouvrir <launcher> » (classe
 ## Apps du Microsoft Store ajoutées à la main (3 déc. 2026)
 
 Une app du Store ajoutée à la main pointe dans `WindowsApps\Nom_Version_Archi__Editeur\...` : le dossier change à chaque mise à jour de l'app. Plutôt que de réécrire le jeu (son identifiant, ses sessions et ses favoris reposent sur l'ancien chemin), Hangar retrouve au lancement et à « Ouvrir le dossier » le dossier de la version installée dans le registre (`AppModel\Repository\Packages`, valeur `PackageRootFolder`), même nom et même éditeur (`launcher::follow_package`). Un jeu ajouté à la main se retire de Hangar depuis son menu et sa fiche (« Retirer de Hangar », avec « Annuler ») au lieu de « Masquer ».
+
+## Choix du jeu montré quand plusieurs tournent (3 déc. 2026)
+
+Avec plusieurs jeux lancés, un clic sur la carte « En jeu » de la barre latérale ouvre un menu (au-dessus de la carte, à sa droite en mode rail) qui liste les jeux en cours ; le jeu choisi (`runner.show`) devient `runner.current`, donc celui de la carte, de Discord Rich Presence et du statut vu par les amis. Le menu reste le même sans Discord (titre « Jeu affiché »). Un nouveau jeu lancé reprend la main ; le jeu choisi fermé, on revient au plus récent. Avec un seul jeu, le clic ouvre toujours sa fiche (et dans le menu, « Ouvrir la fiche du jeu »).

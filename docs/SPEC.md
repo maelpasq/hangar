@@ -102,7 +102,7 @@ Premier lancement (aucun historique) : le carrousel montre les jeux avec banniè
 1. Clic sur Jouer : overlay plein écran avec la bannière floutée, la jaquette qui apparaît puis flotte, un halo pulsant couleur d'accent, le nom du jeu, un spinner, une barre de progression et 3 étapes : « Ouverture de <launcher> », « Démarrage du jeu », « Bon jeu ! ». Bouton « Annuler ».
 2. L'overlay se ferme quand le processus du jeu est détecté, ou après 4 s au maximum (certains launchers ouvrent d'abord leur propre fenêtre).
 3. Si le réglage « Réduire Hangar au lancement » est actif, la fenêtre se réduit à ce moment.
-4. Pendant que le jeu tourne : carte « En jeu · mm:ss » dans la barre latérale (point vert pulsant), état « En cours » sur la page du jeu.
+4. Pendant que le jeu tourne : carte « En jeu · mm:ss » dans la barre latérale (point vert pulsant), état « En cours » sur la page du jeu. Plusieurs jeux en cours : la carte montre le plus récent et leur nombre ; un clic ouvre la liste des jeux en cours pour choisir celui qui est montré (carte, Discord, amis), plus « Ouvrir la fiche du jeu ». Un jeu qui démarre ensuite repasse devant.
 5. À la fermeture du jeu : la session est enregistrée (début, fin, durée), Hangar revient au premier plan si la fenêtre avait été réduite.
 6. Échec du lancement (exe introuvable, launcher absent) : l'overlay se ferme et un toast rouge explique le problème en une phrase.
 

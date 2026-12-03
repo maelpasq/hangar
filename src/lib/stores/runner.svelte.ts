@@ -46,12 +46,23 @@ class Runner {
   web = $state<Record<string, number>>({});
   now = $state(Date.now());
 
-  /** Jeu en cours le plus récent (carte de la barre latérale). */
-  current = $derived.by(() => {
-    const ids = Object.keys(this.running);
-    if (!ids.length) return null;
-    return ids.reduce((a, b) => (this.running[a] >= this.running[b] ? a : b));
-  });
+  /** Jeu choisi par l'utilisateur parmi plusieurs jeux en cours (carte « En jeu »). */
+  private chosen = $state<string | null>(null);
+
+  /** Jeux en cours, le plus récent d'abord. */
+  runningIds = $derived(Object.keys(this.running).sort((a, b) => this.running[b] - this.running[a]));
+
+  /** Jeu en cours montré (carte de la barre latérale, Discord, amis) : celui choisi, sinon le plus récent. */
+  current = $derived.by(() =>
+    this.chosen && this.chosen in this.running ? this.chosen : (this.runningIds[0] ?? null)
+  );
+
+  /** Choisit le jeu en cours montré sur la carte, sur Discord et aux amis. */
+  show(id: string): void {
+    if (!(id in this.running) || id === this.current) return;
+    this.chosen = id;
+    this.syncPresence();
+  }
 
   private seq = 0;
   private closeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -252,7 +263,7 @@ class Runner {
     for (const [id, was] of this.installs) if (installState(id) !== was) this.installs.delete(id);
   }
 
-  /** Discord : le jeu en cours le plus récent, sinon le jeu web ouvert le plus récent, ou rien. */
+  /** Discord : le jeu en cours montré (choisi, sinon le plus récent), sinon le jeu web ouvert le plus récent, ou rien. */
   syncPresence(): void {
     if (!library.state.prefs.discordPresence) return;
     const id = this.current;
@@ -337,6 +348,8 @@ class Runner {
         if (mine && l.step < 1) this.launching = { ...l, step: 1 };
         break;
       case 'running':
+        // Un jeu qui démarre passe devant le jeu choisi auparavant.
+        if (!(e.gameId in this.running)) this.chosen = null;
         this.running = { ...this.running, [e.gameId]: Date.now() };
         this.tick();
         this.syncPresence();
