@@ -32,17 +32,16 @@ Une version publiée part chez tous les utilisateurs : le bouton « Mettre à jo
    ```bash
    git push --follow-tags origin main
    ```
-6. **Suivre la construction.** Le tag `v*` lance `.github/workflows/release.yml` (Windows, macOS et Linux, environ 15 minutes). `gh` n'est pas installé sur ce poste : passe par l'API publique de GitHub, par exemple en PowerShell :
+6. **Suivre la construction.** Le tag `v*` lance `.github/workflows/release.yml` (Windows et macOS, environ 15 minutes). `gh` n'est pas installé sur ce poste : passe par l'API publique de GitHub, par exemple en PowerShell :
    ```powershell
    (Invoke-RestMethod "https://api.github.com/repos/maelpasq/hangar/actions/runs?per_page=3").workflow_runs | % { "$($_.name) #$($_.run_number) $($_.status)/$($_.conclusion)" }
    ```
-7. **Vérifier la release** sur https://github.com/maelpasq/hangar/releases : elle doit contenir `Hangar-Setup.exe`, `Hangar_x.y.z_x64-setup.exe` et sa `.sig`, `Hangar_x.y.z_universal.dmg`, `Hangar_universal.app.tar.gz` et sa `.sig`, `Hangar_x.y.z_amd64.AppImage` et sa `.sig`, et `latest.json`. Son texte doit afficher le patch note complet de l'étape 3 ; s'il est vide ou tronqué, corrige-le à la main sur la page de la release. La fenêtre de notes dans l'app vient du fichier embarqué, pas de la release : une correction sur GitHub ne la change pas.
+7. **Vérifier la release** sur https://github.com/maelpasq/hangar/releases : elle doit contenir `Hangar-Setup.exe`, `Hangar_x.y.z_x64-setup.exe` et sa `.sig`, `Hangar_x.y.z_universal.dmg`, `Hangar_universal.app.tar.gz` et sa `.sig`, et `latest.json` (sans AppImage : Linux n'est plus construit). Son texte doit afficher le patch note complet de l'étape 3 ; s'il est vide ou tronqué, corrige-le à la main sur la page de la release. La fenêtre de notes dans l'app vient du fichier embarqué, pas de la release : une correction sur GitHub ne la change pas.
 
 Fichiers de la release :
 - `Hangar-Setup.exe` : installeur aux couleurs de Hangar (`installer/`), celui à donner aux gens. Il embarque l'installeur NSIS.
 - `Hangar_x.y.z_x64-setup.exe` : installeur NSIS de Tauri, téléchargé par la mise à jour intégrée. À ne jamais retirer.
 - `.dmg` : installation sur Mac. `.app.tar.gz` : mise à jour sur Mac.
-- `.AppImage` : installation et mise à jour sous Linux.
 - `.sig` : signatures vérifiées par la mise à jour (clé privée dans les secrets GitHub `TAURI_SIGNING_PRIVATE_KEY` et `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`).
 - `latest.json` : la fiche lue par Hangar pour savoir s'il existe une nouvelle version.
 

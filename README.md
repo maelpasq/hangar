@@ -17,7 +17,7 @@ Hangar trouve tout seul les jeux de ton ordinateur (Steam, Epic, GOG, Ubisoft Co
 ## Ce que fait Hangar
 
 - **Détection automatique** de tous tes jeux, quel que soit le store, plus tes dossiers de jeux et les jeux que tu ajoutes à la main.
-- **Jeux à installer** : les jeux de tes launchers qui ne sont pas sur cet ordinateur ont leur onglet « À installer » ; Hangar te demande dans quel dossier de leur launcher les installer, avec la place libre de chaque disque. Les jeux Steam se téléchargent en arrière-plan, avec la progression dans Hangar. Relie tes comptes Steam, GOG, Epic ou Xbox pour retrouver toute ta bibliothèque. Sous Linux, le filtre « Compatibles Linux » ne garde que les jeux qui y tournent (version Linux, ou Vérifié / Jouable sur Steam Deck).
+- **Jeux à installer** : les jeux de tes launchers qui ne sont pas sur cet ordinateur ont leur onglet « À installer » ; Hangar te demande dans quel dossier de leur launcher les installer, avec la place libre de chaque disque. Les jeux Steam se téléchargent en arrière-plan, avec la progression dans Hangar. Relie tes comptes Steam, GOG, Epic ou Xbox pour retrouver toute ta bibliothèque.
 - **Vraies jaquettes et bannières**, trouvées automatiquement (Steam, stores, SteamGridDB) et gardées en cache.
 - **Lancement en un clic**, via le launcher du jeu ou directement son exécutable. Sous Windows, les launchers restent cachés en arrière-plan : tu ne vois que ton jeu. Si Steam Cloud a une question à te poser (synchronisation impossible, conflit de sauvegardes), elle s'affiche dans l'écran de lancement de Hangar. Le bouton « Ouvrir » suivi du nom du launcher ouvre celui-ci sur la page du jeu (fiche Steam, vue GOG Galaxy, onglet Battle.net, page du Microsoft Store...) ou, depuis la bibliothèque filtrée sur un store, sur son accueil.
 - **Désinstaller** depuis Hangar, après confirmation : les jeux Steam, Epic et GOG sont supprimés sans ouvrir leur launcher.
@@ -25,7 +25,7 @@ Hangar trouve tout seul les jeux de ton ordinateur (Steam, Epic, GOG, Ubisoft Co
 - **Mode manette** : Hangar en plein écran, à jouer depuis le canapé (bouton Start ou Xbox pour l'ouvrir, A pour jouer), avec un onglet par collection. Sous Windows, le bouton Xbox ramène Hangar en mode manette même depuis un jeu ou une autre app, et le quitter te rend l'app où tu étais. À activer dans **Paramètres > Mode manette**, avec des conseils pour chaque manette (Xbox, PlayStation, Switch Pro, 8BitDo, PC portables).
 - **Suivi du temps de jeu** : Hangar chronomètre chaque session, affiche la dernière partie, le nombre de lancements et l'activité des 14 derniers jours. Avec un compte Epic, GOG ou Xbox relié, il reprend aussi le temps de jeu enregistré par ces stores. La fiche d'un jeu montre tes succès Steam et Xbox.
 - **Collections et filtres** : range tes jeux dans tes propres listes (le « + » de la barre latérale ouvre une fenêtre avec recherche pour cocher les jeux) et filtre par store, genre ou temps de jeu. Recherche instantanée (`Ctrl K` / `⌘ K`), bouton Actualiser (rescan, comptes et mises à jour d'un clic), favoris, tri, jeux masqués, thème clair ou sombre, couleur d'accent, barre latérale réductible à ses icônes d'un clic.
-- **Compte Hangar (facultatif)** : connecte-toi par code e-mail, Discord ou Google, et tes favoris, collections, jaquettes, jeux masqués, réglages et temps de jeu te suivent sur tous tes PC (Windows, macOS, Linux). Les jeux locaux d'un autre PC apparaissent en gris avec un lien pour les installer, et le temps de jeu additionne tous tes postes. Sans compte, Hangar reste 100 % local.
+- **Compte Hangar (facultatif)** : connecte-toi par code e-mail, Discord ou Google, et tes favoris, collections, jaquettes, jeux masqués, réglages et temps de jeu te suivent sur tous tes PC (Windows, macOS). Les jeux locaux d'un autre PC apparaissent en gris avec un lien pour les installer, et le temps de jeu additionne tous tes postes. Sans compte, Hangar reste 100 % local.
 - **Amis** : avec ton compte, active les amis pour les ajouter par pseudo ou code ami, voir en direct qui est en ligne et à quoi il joue, discuter avec eux et les inviter sur un jeu. Ton profil (pseudo, avatar, jeux favoris, jeux les plus joués) ne montre que ce que tu choisis.
 - **Badges du profil** : à côté de ton pseudo, l'arche d'ancienneté qui change de matière avec le temps (du bronze à l'opale), Pionnier, Collectionneur, Marathonien, Multi-launchers, les badges des comptes certifiés, de l'équipe, des testeurs et des chasseurs de bugs, et des badges spéciaux créés par l'équipe pour les événements et la communauté.
 - **Toujours à portée** : tes jeux récents dans la zone de notification (barre des menus sous macOS), et `Ctrl+Alt+H` pour afficher ou cacher Hangar. En fermant la fenêtre, Hangar te demande s'il reste en arrière-plan ou s'il quitte (choix à retenir, modifiable dans **Paramètres > Bureau**).
@@ -71,8 +71,6 @@ Tu peux aussi passer par **Réglages Système > Confidentialité et sécurité >
 
 ### Linux
 
-La version Linux est en pause : elle avait trop de bugs et sera refaite. Elle n'est plus proposée au téléchargement. Une AppImage déjà installée n'affiche plus qu'un écran d'attente et recevra la nouvelle version Linux par mise à jour quand elle sera prête.
-
 ## ⚠ Indispensable : ta clé SteamGridDB
 
 Sans clé SteamGridDB, beaucoup de jeux (ceux qui ne sont pas sur Steam : Epic, Riot, jeux locaux...) restent sans jaquette. La clé est gratuite et prend deux minutes. Hangar te guide pas à pas à la première ouverture et dans **Paramètres > Jaquettes**, et te le rappelle (en rouge) tant qu'elle manque :
@@ -85,20 +83,20 @@ Hangar recherche alors les jaquettes et bannières manquantes. La clé reste sur
 
 ## Jeux détectés
 
-| Store | Windows | macOS | Linux |
-|---|---|---|---|
-| Steam | ✓ | ✓ | ✓ (Proton compris) |
-| Epic Games | ✓ | ✓ | |
-| GOG | ✓ | ✓ (jeux installés dans Applications) | |
-| Ubisoft Connect | ✓ | | |
-| EA app | ✓ | | |
-| Battle.net | ✓ | | |
-| Riot Games | ✓ | ✓ | |
-| Rockstar Games Launcher | ✓ | | |
-| Xbox / Microsoft Store | ✓ | | |
-| Jeux installés hors store | ✓ (raccourcis et programmes installés) | ✓ (apps de la catégorie Jeux) | ✓ (raccourcis de la catégorie Jeux) |
-| Dossiers de jeux locaux | ✓ | ✓ | ✓ |
-| Ajout manuel | ✓ | ✓ | ✓ |
+| Store | Windows | macOS |
+|---|---|---|
+| Steam | ✓ | ✓ |
+| Epic Games | ✓ | ✓ |
+| GOG | ✓ | ✓ (jeux installés dans Applications) |
+| Ubisoft Connect | ✓ | |
+| EA app | ✓ | |
+| Battle.net | ✓ | |
+| Riot Games | ✓ | ✓ |
+| Rockstar Games Launcher | ✓ | |
+| Xbox / Microsoft Store | ✓ | |
+| Jeux installés hors store | ✓ (raccourcis et programmes installés) | ✓ (apps de la catégorie Jeux) |
+| Dossiers de jeux locaux | ✓ | ✓ |
+| Ajout manuel | ✓ | ✓ |
 
 Les jeux possédés mais pas installés viennent de Steam, Epic, GOG Galaxy, du Riot Client et du Rockstar Games Launcher présents sur l'ordinateur, et des comptes que tu relies dans **Paramètres > Launchers et comptes** (Steam avec ta clé d'API Web, guidée pas à pas, GOG et Epic par leur page de connexion officielle, Xbox sous Windows avec un code à saisir sur microsoft.com/link). Pour Xbox, seuls les jeux PC déjà lancés au moins une fois apparaissent : Xbox ne donne pas la liste complète aux autres apps.
 
@@ -106,7 +104,7 @@ Un jeu manque ? Ajoute son dossier dans **Paramètres > Bibliothèque > Dossiers
 
 « Masquer » cache seulement un jeu dans Hangar, sans rien supprimer. Seul « Désinstaller », après ta confirmation, supprime les fichiers du jeu (le dossier connu de son launcher, jamais un dossier système ni ton dossier personnel) ; pour Ubisoft, EA, Battle.net, Riot et Rockstar, il passe la main au launcher du jeu.
 
-Tes données (réglages, favoris, temps de jeu) sont dans `%APPDATA%\studio.pamal.hangar` sous Windows, `~/Library/Application Support/studio.pamal.hangar` sous macOS et `~/.config/studio.pamal.hangar` sous Linux.
+Tes données (réglages, favoris, temps de jeu) sont dans `%APPDATA%\studio.pamal.hangar` sous Windows et `~/Library/Application Support/studio.pamal.hangar` sous macOS.
 
 ## Confidentialité
 
@@ -123,7 +121,7 @@ Hangar ne collecte aucune donnée personnelle et n'a aucune télémétrie. Il ne
 
 - **Compte Hangar** (facultatif, seulement si tu te connectes) : tes favoris, collections, renommages, jaquettes, réglages d'apparence, jeux ajoutés à la main, temps de jeu et profil sont synchronisés avec l'API du compte (`hangar-api.pamalstudio.fr`), ainsi que ta clé SteamGridDB et tes connexions de launchers (chiffrées sur le serveur), pour rester connecté sur tous tes PC. Si tu actives les amis (désactivés par défaut) : ton pseudo, ton avatar, ta présence, ton activité et ce que tu choisis de partager sont visibles par les autres joueurs selon tes réglages, et tes messages passent par la même API (chiffrés sur le serveur), avec une connexion temps réel ouverte tant que les amis sont activés. Export et suppression dans Paramètres > Compte ; détails dans la [politique de confidentialité](https://hangar.pamalstudio.fr/confidentialite.html).
 
-Sans compte, ta bibliothèque et ton temps de jeu restent sur ton ordinateur. Ta clé SteamGridDB et les clés et jetons des comptes reliés sont rangés dans le coffre du système (Gestionnaire d'identification Windows, Trousseau macOS, KWallet ou GNOME Keyring sous Linux), jamais dans un fichier.
+Sans compte, ta bibliothèque et ton temps de jeu restent sur ton ordinateur. Ta clé SteamGridDB et les clés et jetons des comptes reliés sont rangés dans le coffre du système (Gestionnaire d'identification Windows, Trousseau macOS), jamais dans un fichier.
 
 ## Contribuer
 
@@ -140,7 +138,6 @@ Hangar est fait avec [Tauri 2](https://tauri.app) (Rust) et une interface [Svelt
 - [Node.js](https://nodejs.org) 22 ou plus et [Rust](https://rustup.rs) (stable).
 - **Windows** : les « Build Tools for Visual Studio » (charge de travail « Développement Desktop en C++ »). WebView2 est déjà présent sur Windows 10/11.
 - **macOS** : les outils en ligne de commande Xcode (`xcode-select --install`).
-- **Linux** : WebKitGTK 4.1, libayatana-appindicator, librsvg et D-Bus (voir l'étape « Linux, dépendances » de `.github/workflows/build.yml`).
 
 ### Récupérer et lancer le projet
 
@@ -163,7 +160,7 @@ npm run dev:web
 npm run build
 ```
 
-L'installeur est créé dans `src-tauri/target/release/bundle/` : `nsis/` (`.exe`) sous Windows, `dmg/` sous macOS, `appimage/` sous Linux.
+L'installeur est créé dans `src-tauri/target/release/bundle/` : `nsis/` (`.exe`) sous Windows, `dmg/` sous macOS.
 
 Sous Windows, l'installeur aux couleurs de Hangar (`installer/`) embarque ce NSIS et se compile ensuite :
 
@@ -181,7 +178,7 @@ npm run test
 cd src-tauri && cargo test && cargo clippy --all-targets -- -D warnings
 ```
 
-Le CI (`.github/workflows/build.yml`) relance tout ça sur Windows, macOS et Linux à chaque push.
+Le CI (`.github/workflows/build.yml`) relance tout ça sur Windows et macOS à chaque push.
 
 ### Publier une version (mainteneur)
 
@@ -192,6 +189,6 @@ npm version patch
 git push --follow-tags
 ```
 
-Le workflow `release.yml` construit l'installeur Windows, le `.dmg` macOS universel et l'AppImage Linux, les publie dans une release GitHub et génère `latest.json`, que lit le bouton « Mettre à jour ». Il a besoin des secrets `TAURI_SIGNING_PRIVATE_KEY` (contenu de la clé privée de signature des mises à jour) et `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Si cette clé est perdue, les versions installées ne peuvent plus se mettre à jour.
+Le workflow `release.yml` construit l'installeur Windows et le `.dmg` macOS universel, les publie dans une release GitHub et génère `latest.json`, que lit le bouton « Mettre à jour ». Il a besoin des secrets `TAURI_SIGNING_PRIVATE_KEY` (contenu de la clé privée de signature des mises à jour) et `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Si cette clé est perdue, les versions installées ne peuvent plus se mettre à jour.
 
 La documentation du projet (spécification, design system, architecture, décisions) est dans [`docs/`](docs). Pour développer avec Claude Code, voir [`CLAUDE.md`](CLAUDE.md).
