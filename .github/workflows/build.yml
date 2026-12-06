@@ -14,9 +14,42 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # Fichiers changés par le push : chaque job ne tourne que si ça le concerne (le build de l'app
+  # sur Windows et macOS ne sert à rien pour un commit qui ne touche que server/ ou admin/).
+  # Lancement à la main, nouvelle branche, historique réécrit ou build.yml modifié : tout tourne.
+  changes:
+    if: ${{ !startsWith(github.event.head_commit.message, 'Version ') }}
+    runs-on: ubuntu-24.04
+    outputs:
+      app: ${{ steps.diff.outputs.app }}
+      server: ${{ steps.diff.outputs.server }}
+      admin: ${{ steps.diff.outputs.admin }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - id: diff
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          all() { echo "app=true" >> "$GITHUB_OUTPUT"; echo "server=true" >> "$GITHUB_OUTPUT"; echo "admin=true" >> "$GITHUB_OUTPUT"; exit 0; }
+          [ "$EVENT" = push ] && [ -n "$BEFORE" ] && ! [[ "$BEFORE" =~ ^0+$ ]] || all
+          git -c protocol.version=2 fetch -q --depth=1 origin "$BEFORE" 2>/dev/null || all
+          files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA") || all
+          echo "$files"
+          grep -qx '.github/workflows/build.yml' <<< "$files" && all
+          has() { grep -qE "$1" <<< "$files" && echo true || echo false; }
+          echo "server=$(has '^server/')" >> "$GITHUB_OUTPUT"
+          echo "admin=$(has '^admin/')" >> "$GITHUB_OUTPUT"
+          # L'app : tout ce qui n'est ni server/, ni admin/, ni de la doc (mêmes exclusions que paths-ignore).
+          # (`grep -v -q` : vrai si au moins un fichier échappe au motif.)
+          app=$(grep -qvE '^(server/|admin/|docs/|site/|\.claude/|\.github/ISSUE_TEMPLATE/|\.github/workflows/site\.yml$|LICENSE$)|\.md$' <<< "$files" && echo true || echo false)
+          echo "app=$app" >> "$GITHUB_OUTPUT"
   # API du compte (server/) : types et tests, sur une base locale. Rien n'est déployé.
   server:
-    if: ${{ !startsWith(github.event.head_commit.message, 'Version ') }}
+    needs: changes
+    if: ${{ needs.changes.outputs.server == 'true' }}
     runs-on: ubuntu-24.04
     defaults:
       run: { working-directory: server }
@@ -27,9 +60,25 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: server/package-lock.json }
       - run: npm ci
       - run: npm run verify
+  # Dashboard (admin/) seul : svelte-check et tests suffisent (le build de l'app les fait déjà
+  # quand elle a changé aussi).
+  admin:
+    needs: changes
+    if: ${{ needs.changes.outputs.admin == 'true' && needs.changes.outputs.app != 'true' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm run test
   build:
-    # Le commit « Version x.y.z » est construit par release.yml (son tag) : pas de doublon.
-    if: ${{ !startsWith(github.event.head_commit.message, 'Version ') }}
+    # Le commit « Version x.y.z » est construit par release.yml (son tag) : pas de doublon
+    # (job `changes` sauté, donc celui-ci aussi).
+    needs: changes
+    if: ${{ needs.changes.outputs.app == 'true' }}
     strategy:
       fail-fast: false
       matrix:
