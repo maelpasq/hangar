@@ -64,6 +64,13 @@
       "when": 1795371010673,
       "tag": "0008_presence_icons",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1796518037081,
+      "tag": "0009_site_visits",
+      "breakpoints": true
     }
   ]
 }

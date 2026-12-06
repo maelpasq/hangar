@@ -9,6 +9,7 @@ import { type Keys } from './admin/access';
 import { adminRoutes } from './admin/routes';
 import { bugRoute } from './bug';
 import { iconRoutes } from './icons';
+import { siteRoutes } from './site';
 import { hashToken, pkceChallenge, randomToken, seal, unseal } from './crypto';
 import type { Db, Env, Mailer } from './env';
 import { GEIST_WOFF2 } from './font';
@@ -121,6 +122,9 @@ export function createApp(
 
   // Icônes d'exe pour Discord Rich Presence, avec ou sans compte (src/icons.ts).
   app.route('/icons', iconRoutes(db, env));
+
+  // Compteur de visites du site de téléchargement, sans compte ni cookie (src/site.ts).
+  app.route('/site', siteRoutes(db));
 
   // --- Profil (pseudo, avatar) ---
 

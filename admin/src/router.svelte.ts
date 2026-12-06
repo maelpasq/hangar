@@ -1,6 +1,6 @@
 // Navigation par l'ancre de l'adresse : `#/`, `#/bugs?statut=…&q=…`, `#/bugs/<numéro>`,
 // `#/signalements?statut=…`, `#/comptes?q=…`, `#/comptes/<id>`, `#/badges`, `#/badges/<id>`
-// (`nouveau` : création), `#/journal`.
+// (`nouveau` : création), `#/site`, `#/journal`.
 export type Route =
   | { page: 'accueil' }
   | { page: 'bugs'; statut: string; q: string }
@@ -9,6 +9,7 @@ export type Route =
   | { page: 'comptes'; q: string }
   | { page: 'compte'; id: string; q: string }
   | { page: 'badges'; id: string | null }
+  | { page: 'site' }
   | { page: 'journal' };
 
 function parse(hash: string): Route {
@@ -22,6 +23,7 @@ function parse(hash: string): Route {
   if (seg[0] === 'comptes' && seg[1]) return { page: 'compte', id: seg[1], q: params.get('q') ?? '' };
   if (seg[0] === 'comptes') return { page: 'comptes', q: params.get('q') ?? '' };
   if (seg[0] === 'badges') return { page: 'badges', id: seg[1] ?? null };
+  if (seg[0] === 'site') return { page: 'site' };
   if (seg[0] === 'journal') return { page: 'journal' };
   return { page: 'accueil' };
 }
@@ -41,6 +43,7 @@ export const href: {
   compte: (id: string, q?: string) => string;
   target: (id: string) => string;
   badges: (id?: string) => string;
+  site: string;
   journal: string;
 } = {
   accueil: '#/',
@@ -64,6 +67,7 @@ export const href: {
         ? href.badges(id.slice(6))
         : `#/comptes/${encodeURIComponent(id)}`,
   badges: (id?: string) => (id ? `#/badges/${encodeURIComponent(id)}` : '#/badges'),
+  site: '#/site',
   journal: '#/journal'
 };
 

@@ -318,6 +318,23 @@
   }
   setButtons();
 
+  // Compteur de visites, sans cookie (voir confidentialite.html) : une fois par onglet, rien d'autre n'est envoyé.
+  try {
+    if (!sessionStorage.getItem('hangar-visite')) {
+      sessionStorage.setItem('hangar-visite', '1');
+      navigator.sendBeacon('https://hangar-api.pamalstudio.fr/site/visite');
+    }
+  } catch {}
+
+  // Clic sur un bouton de téléchargement : seul le système (windows ou mac) est envoyé.
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a) return;
+    const os = /Hangar-Setup\.exe$/.test(a.href) ? 'windows' : /\.dmg$|\/releases\/latest$/.test(a.href) ? 'mac' : '';
+    if (!os) return;
+    try { navigator.sendBeacon('https://hangar-api.pamalstudio.fr/site/telechargement', os); } catch {}
+  });
+
   // Le nom du .dmg contient le numéro de version : on les lit dans la dernière release.
   fetch(`https://api.github.com/repos/${REPO}/releases/latest`)
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))

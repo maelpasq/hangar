@@ -378,3 +378,23 @@ export const presenceIcons = sqliteTable(
   },
   (t) => [index('presence_icons_used').on(t.usedAt)]
 );
+
+/** Visites du site de téléchargement par jour UTC (`day` : jours depuis 1970), sans rien d'autre (src/site.ts). */
+export const siteVisits = sqliteTable('site_visits', {
+  day: integer('day').primaryKey(),
+  visits: integer('visits').notNull()
+});
+
+/**
+ * Clics sur un bouton de téléchargement du site, par heure (`hour` : heures depuis 1970) et système
+ * (`windows`, `mac`), sans rien d'autre (src/site.ts). L'heure suffit à retrouver la version alors proposée.
+ */
+export const siteDownloads = sqliteTable(
+  'site_downloads',
+  {
+    hour: integer('hour').notNull(),
+    os: text('os').notNull(),
+    n: integer('n').notNull()
+  },
+  (t) => [primaryKey({ columns: [t.hour, t.os] })]
+);

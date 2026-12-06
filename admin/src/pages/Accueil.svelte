@@ -5,9 +5,10 @@
   import BadgeIcon from '../../../src/lib/components/BadgeIcon.svelte';
   import { TINTS, badgeDefs, colorOf, iconOf } from '../badges.svelte';
   import { SYSTEMS, statusOf } from '../bug-status';
+  import Histogram from '../components/Histogram.svelte';
   import PageHeader from '../components/PageHeader.svelte';
   import Pill from '../components/Pill.svelte';
-  import { ago, logText, num, shortDate } from '../format';
+  import { ago, logText, num } from '../format';
   import { href } from '../router.svelte';
   import { loadStats, stats } from '../stats.svelte';
 
@@ -50,10 +51,6 @@
       : []
   );
 
-  // Histogramme : 158 px pour le plus haut jour (190 px moins 28 px de marge haute et 4 px de base).
-  const PLOT = 158;
-  const max = $derived(s ? Math.max(1, ...s.signups.map((d) => d.n)) : 1);
-  const total = $derived(s ? s.signups.reduce((n, d) => n + d.n, 0) : 0);
   const given = $derived(
     s ? badgeDefs.list.filter((b) => b.active).map((b) => ({ ...b, n: s.badges[b.id] ?? 0 })).sort((a, b) => b.n - a.n) : []
   );
@@ -111,34 +108,7 @@
   </section>
 
   <section class="blocks">
-    <div class="card chart">
-      <div class="card-head top">
-        <div>
-          <h2>Inscriptions par jour</h2>
-          <p class="card-sub">30 derniers jours</p>
-        </div>
-        <div class="total">
-          <span class="total-n">{num(total)}</span>
-          <span class="card-sub">inscriptions</span>
-        </div>
-      </div>
-      <div class="plot" role="img" aria-label={`Histogramme des inscriptions sur 30 jours : ${num(total)} au total, au plus ${num(max)} en un jour`}>
-        <div class="guide" style:top="28px" aria-hidden="true"></div>
-        <div class="guide" style:top="109px" aria-hidden="true"></div>
-        {#each s.signups as d, i (d.day)}
-          {@const h = Math.max(4, Math.round((d.n / max) * PLOT))}
-          <div class="barcol" aria-hidden="true">
-            <span class="tip" style:bottom="{h + 6}px">{num(d.n)} le {shortDate(d.day)}</span>
-            <div class="bar" class:today={i === s.signups.length - 1} style:height="{h}px"></div>
-          </div>
-        {/each}
-      </div>
-      <div class="axis" aria-hidden="true">
-        <span>{shortDate(s.signups[0].day)}</span>
-        <span>{shortDate(s.signups[Math.floor(s.signups.length / 2)].day)}</span>
-        <span>Aujourd’hui</span>
-      </div>
-    </div>
+    <Histogram title="Inscriptions par jour" noun="inscriptions" days={s.signups} />
 
     <div class="card given">
       <div class="card-head">
@@ -209,44 +179,6 @@
 {/if}
 
 <style>
-  .kpis {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-    gap: 14px;
-  }
-
-  .kpi-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-
-  .kpi-label {
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--text-3);
-  }
-
-  .kpi-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
-  }
-
-  .kpi-value {
-    font-size: 32px;
-    font-weight: 700;
-    letter-spacing: -1px;
-    color: var(--strong);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .kpi-note {
-    font-size: 12.5px;
-    color: var(--muted);
-  }
-
   .kpi-note b {
     font-weight: 600;
   }
@@ -294,109 +226,6 @@
     align-items: center;
     gap: 6px;
     color: color-mix(in srgb, var(--accent) 30%, var(--strong));
-  }
-
-  .blocks {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-    gap: 14px;
-  }
-
-  .chart {
-    padding: 22px 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-    grid-column: span 2;
-  }
-
-  .top {
-    align-items: flex-start;
-  }
-
-  .total {
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: baseline;
-    gap: 8px !important;
-  }
-
-  .total-n {
-    font-size: 26px;
-    font-weight: 700;
-    letter-spacing: -0.6px;
-    color: var(--strong);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .plot {
-    position: relative;
-    height: 190px;
-    display: flex;
-    align-items: flex-end;
-    gap: 5px;
-    padding-top: 28px;
-    border-bottom: 1px solid var(--border-2);
-  }
-
-  .guide {
-    position: absolute;
-    left: 0;
-    right: 0;
-    border-top: 1px dashed rgb(var(--ink) / 0.06);
-  }
-
-  .barcol {
-    position: relative;
-    flex: 1;
-    height: 100%;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-  }
-
-  .bar {
-    width: 100%;
-    max-width: 22px;
-    border-radius: 6px 6px 3px 3px;
-    background: color-mix(in srgb, var(--accent) 42%, transparent);
-    transition:
-      height 0.6s var(--ease),
-      background 0.15s;
-  }
-
-  .bar.today {
-    background: var(--accent);
-  }
-
-  .barcol:hover .bar {
-    background: var(--accent-text);
-  }
-
-  .tip {
-    position: absolute;
-    padding: 3px 7px;
-    border-radius: 7px;
-    background: rgb(var(--popover));
-    border: 1px solid rgb(var(--ink) / 0.1);
-    font-size: 11.5px;
-    color: var(--strong);
-    white-space: nowrap;
-    pointer-events: none;
-    z-index: 2;
-    opacity: 0;
-    transition: opacity 0.15s;
-  }
-
-  .barcol:hover .tip {
-    opacity: 1;
-  }
-
-  .axis {
-    display: flex;
-    justify-content: space-between;
-    font-size: 12px;
-    color: var(--muted-2);
   }
 
   .given {
@@ -479,11 +308,5 @@
   .log-text {
     font-size: 13.5px;
     color: var(--text-soft);
-  }
-
-  @media (max-width: 900px) {
-    .chart {
-      grid-column: auto;
-    }
   }
 </style>

@@ -270,6 +270,19 @@ export async function mock(path: string, init?: { method: string; body: unknown 
       badges: Object.fromEntries(defs.map((d) => [d.id, heldOf(d.id)]))
     };
   }
+  if (seg[0] === 'site') {
+    const visits = Array.from({ length: 30 }, (_, k) => ({ day: now - (29 - k) * DAY, n: Math.round(40 + 25 * Math.sin(k / 4) + ((k * 7) % 13)) }));
+    const releases = ['1.2.31.2', '1.2.31.1', '1.2.31', '1.2.30.4', '1.2.30', '1.2.29'].map((version, i) => ({
+      version,
+      at: now - (i * 4 + 1) * DAY,
+      windows: 120 - i * 15,
+      mac: 18 - i * 2,
+      linux: i < 2 ? 0 : 9 - i,
+      updates: i === 0 ? 85 : 260 - i * 30,
+      site: i < 4 ? 95 - i * 12 : 0
+    }));
+    return { visits, visitsTotal: 4812, siteDownloads: 314, siteDownloadsWeek: 121, siteSince: now - 14 * DAY, releases };
+  }
   if (seg[0] === 'log') return { log, more: false };
   if (seg[0] === 'bugs') return mockBugs(seg, url, init);
   if (seg[0] === 'reports' || seg[0] === 'sanctions') return mockModeration(seg, url, init);

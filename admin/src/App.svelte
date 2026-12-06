@@ -10,6 +10,7 @@
   import Comptes from './pages/Comptes.svelte';
   import Journal from './pages/Journal.svelte';
   import Signalements from './pages/Signalements.svelte';
+  import Site from './pages/Site.svelte';
   import { href, router } from './router.svelte';
   import { loadStats, stats } from './stats.svelte';
 
@@ -76,6 +77,7 @@
     { id: 'signalements', label: 'Signalements', icon: 'flag', to: href.signalements(), n: stats.data?.reportsOpen },
     { id: 'comptes', label: 'Comptes', icon: 'users', to: href.comptes(), n: stats.data?.users },
     { id: 'badges', label: 'Badges', icon: 'shieldCheck', to: href.badges(), n: badgeDefs.list.filter((b) => b.active).length },
+    { id: 'site', label: 'Site', icon: 'globe', to: href.site },
     { id: 'journal', label: 'Journal', icon: 'list', to: href.journal }
   ]);
   const current = $derived(
@@ -167,6 +169,8 @@
             <Comptes route={router.route} />
           {:else if router.route.page === 'badges'}
             <Badges id={router.route.id} />
+          {:else if router.route.page === 'site'}
+            <Site />
           {:else}
             <Journal />
           {/if}

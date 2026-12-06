@@ -47,6 +47,21 @@ export interface Stats {
   badges: Record<string, number>;
 }
 
+/** Écran Site (server/src/site.ts). */
+export interface SiteStats {
+  visits: { day: number; n: number }[];
+  visitsTotal: number;
+  /** Clics sur un bouton de téléchargement du site, en tout et sur 7 jours. */
+  siteDownloads: number;
+  siteDownloadsWeek: number;
+  /** Premier clic compté (ms), `null` s'il n'y en a pas encore. */
+  siteSince: number | null;
+  /** De la plus récente à la plus ancienne ; `null` si GitHub ne répond pas. `site` : clics du site pendant qu'elle était la dernière. */
+  releases:
+    | { version: string; at: number; windows: number; mac: number; linux: number; updates: number; site: number }[]
+    | null;
+}
+
 export type SanctionKind = 'social' | 'total';
 export type ReportStatus = 'ouvert' | 'traite' | 'rejete';
 
@@ -187,6 +202,7 @@ async function call<T>(path: string, init?: { method: string; body: unknown }): 
 export const api = {
   me: () => call<Me>('/me'),
   stats: () => call<Stats>('/stats'),
+  site: () => call<SiteStats>('/site'),
   users: (q: string) => call<{ users: UserRow[] }>(`/users?q=${encodeURIComponent(q)}`),
   user: (id: string) => call<UserCard>(`/users/${encodeURIComponent(id)}`),
   setBadge: (id: string, badge: Badge, on: boolean) =>

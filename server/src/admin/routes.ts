@@ -6,7 +6,7 @@ import { and, count, desc, eq, gt, inArray, lt, or, sql, sum } from 'drizzle-orm
 import { Hono } from 'hono';
 import type { Db, Env } from '../env';
 import { isUserId } from '../profile';
-import { adminLog, badges, bugs, covers, sanctions, devices, entries, friends, gameSessions, reports, social, user } from '../schema';
+import { adminLog, badges, bugs, covers, sanctions, siteDownloads, siteVisits, devices, entries, friends, gameSessions, reports, social, user } from '../schema';
 import { badgeExists, badgesOf, setBadgeFor } from '../badges';
 import { type Hub, STALE, normCode } from '../social';
 import { badgeList, badgeRoutes } from './badges';
@@ -14,6 +14,7 @@ import { type Keys, accessKeys, adminFromAccess } from './access';
 import { bugRoutes, openBugs } from './bugs';
 import { moderationRoutes, openReports, sanctionView } from './moderation';
 import { logAction, logView } from './log';
+import { HOUR, attributeSite, releaseDownloads } from '../site';
 
 type Vars = { Variables: { admin: string } };
 
@@ -97,6 +98,38 @@ export function adminRoutes(db: Db, env: Env, deps: AdminDeps) {
         return { day: day * DAY, n: byDay.get(day) ?? 0 };
       }),
       badges: Object.fromEntries(perBadge.map((r) => [r.badge, r.n]))
+    });
+  });
+
+  /**
+   * Écran Site : visites par jour sur 30 jours (jours UTC), total depuis le début, téléchargements par
+   * version (clics du site rangés sous la version alors la dernière), clics du site sur 7 jours.
+   */
+  api.get('/site', async (c) => {
+    const now = Date.now();
+    const today = Math.floor(now / DAY);
+    const [rows, [all], clicks, releases] = await Promise.all([
+      db.select().from(siteVisits).where(gt(siteVisits.day, today - 30)),
+      db.select({ n: sum(siteVisits.visits) }).from(siteVisits),
+      db
+        .select({ hour: siteDownloads.hour, n: sql<number>`sum(${siteDownloads.n})` })
+        .from(siteDownloads)
+        .groupBy(siteDownloads.hour),
+      releaseDownloads()
+    ]);
+    if (releases) attributeSite(releases, clicks);
+    const weekFrom = Math.floor((now - 7 * DAY) / HOUR);
+    const byDay = new Map(rows.map((r) => [r.day, r.visits]));
+    return c.json({
+      visits: Array.from({ length: 30 }, (_, i) => {
+        const day = today - 29 + i;
+        return { day: day * DAY, n: byDay.get(day) ?? 0 };
+      }),
+      visitsTotal: Number(all?.n ?? 0),
+      siteDownloads: clicks.reduce((n, r) => n + Number(r.n), 0),
+      siteDownloadsWeek: clicks.filter((r) => r.hour >= weekFrom).reduce((n, r) => n + Number(r.n), 0),
+      siteSince: clicks.length ? Math.min(...clicks.map((r) => r.hour)) * HOUR : null,
+      releases
     });
   });
 

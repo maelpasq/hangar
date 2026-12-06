@@ -31,7 +31,7 @@ Le dashboard ne répond que sur `ADMIN_HOST` ; l'API de l'app n'y répond pas, e
    l'« Application Audience (AUD) Tag » et le nom d'équipe (Settings > Custom Pages : `<équipe>.cloudflareaccess.com`).
 2. Secrets du Worker : `npx wrangler secret put ACCESS_TEAM --env <prod|test>` (`https://<équipe>.cloudflareaccess.com`)
    et `ACCESS_AUD` (l'étiquette AUD). `ADMIN_EMAIL` existe déjà.
-3. Migrations `server/drizzle/0004_admin_log.sql`, `0005_bugs.sql` et `0006_sanctions.sql` à appliquer sur la base (`npm run db:migrate`, voir server/README.md).
+3. Migrations `server/drizzle/0004_admin_log.sql`, `0005_bugs.sql`, `0006_sanctions.sql` et `0009_site_visits.sql` à appliquer sur la base (`npm run db:migrate`, voir server/README.md).
 4. `npm run deploy:test` ou `npm run deploy:prod` dans `server/` (compile `admin/` d'abord).
 
 ## Écrans
@@ -44,6 +44,7 @@ Le dashboard ne répond que sur `ADMIN_HOST` ; l'API de l'app n'y répond pas, e
 | Comptes | recherche par pseudo, e-mail, code ami ou identifiant (50 au plus, récents d'abord), sanction en cours |
 | Badges | badges automatiques de l'app en lecture seule (règle, paliers) ; badges donnés à la main, dans leur ordre d'affichage dans l'app : créer (nom, description, emblème, couleur), modifier, monter / descendre, désactiver (masqué partout, sans être retiré), supprimer (seulement s'il n'est donné à personne, jamais les 4 d'origine), donner ou retirer à plusieurs comptes d'un coup (identifiant, code ami ou e-mail, 200 au plus) |
 | Fiche | identité, badges (donner / retirer), amis, bibliothèque synchronisée, postes, sanctions (en cours, nouvelle, anciennes), signalements reçus, journal du compte |
+| Site | visites du site de téléchargement (aujourd'hui, 7 jours, depuis le début, par jour sur 30 jours) ; téléchargements par version d'après les compteurs GitHub des releases, séparés entre le site (clics sur ses boutons de téléchargement, rangés sous la version alors la dernière) et GitHub (le reste) : installations Windows (`Hangar-Setup.exe`, le bouton du site), macOS (`.dmg`), Linux (`.AppImage`), et mises à jour (`_x64-setup.exe`, `.app.tar.gz`, surtout la mise à jour automatique) |
 | Journal | toutes les actions du dashboard (qui, quoi, quel compte, quand) |
 
 Les messages privés restent chiffrés : seule la copie gardée au moment d'un signalement est visible.
@@ -79,6 +80,7 @@ Durée : 1, 3, 7, 30 ou 90 jours, ou définitive. Le motif est montré à la per
 | `PUT /api/reports/:id` | `{ status }` : `ouvert`, `traite`, `rejete` (journal : `signalement.statut`) |
 | `POST /api/users/:id/sanctions` | `{ kind, reason, days }` (`days` null : définitive), journal : `sanction.donner` |
 | `DELETE /api/sanctions/:id` | lève une sanction en cours (journal : `sanction.lever`) |
+| `GET /api/site` | visites du site par jour (30 jours) et en tout, clics de téléchargement du site (en tout, sur 7 jours, date du premier), téléchargements par version avec la part du site (`releases: null` si GitHub ne répond pas ; réponse de GitHub gardée 10 min par le cache de Cloudflare) |
 | `GET /api/log?before=` | journal, 50 lignes par page |
 
 ## Badges

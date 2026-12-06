@@ -173,6 +173,51 @@ legend {
 }
 
 /* Pastille d'icône teintée (chiffres clés, journal, badges) */
+/* Chiffres clés et blocs en grille (Accueil, Site) */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+}
+
+.kpi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.kpi-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.kpi-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+
+.kpi-value {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  color: var(--strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-note {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.blocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 14px;
+}
+
 .tint {
   display: grid;
   place-items: center;

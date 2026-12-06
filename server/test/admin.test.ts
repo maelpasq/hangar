@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { createClient } from '@libsql/client';
 import { drizzle } from 'drizzle-orm/libsql';
 import { migrate } from 'drizzle-orm/libsql/migrator';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { adminFromAccess } from '../src/admin/access';
 import { createApp } from '../src/app';
 import { cleanBugCaptures } from '../src/bug';
@@ -414,5 +414,90 @@ describe('badges', () => {
     expect((await send('/testeur/users', 'POST', { users: [], on: true })).status).toBe(400);
     expect((await send('/inconnu/users', 'POST', { users: [BOB], on: true })).status).toBe(404);
     expect(await (await send('/testeur/users', 'POST', { users: [BOB, ALICE], on: false })).json()).toMatchObject({ changed: 2 });
+  });
+});
+
+describe('site', () => {
+  const visit = (origin: string, ip = '1.2.3.4', ua = 'Mozilla/5.0') =>
+    app.request('http://127.0.0.1:8787/site/visite', {
+      method: 'POST',
+      headers: { origin, 'cf-connecting-ip': ip, 'user-agent': ua }
+    });
+
+  it('compte les visites du site seulement, sans robots, avec une limite par adresse', async () => {
+    expect((await visit('https://hangar.pamalstudio.fr')).status).toBe(204);
+    await visit('https://hangar.pamalstudio.fr', '5.6.7.8');
+    await visit('https://ailleurs.exemple.fr');
+    await visit('https://hangar.pamalstudio.fr', '9.9.9.9', 'Googlebot/2.1');
+    for (let i = 0; i < 25; i++) await visit('https://hangar.pamalstudio.fr', '7.7.7.7');
+    const day = Math.floor(Date.now() / 86_400_000);
+    const [row] = await db.select().from(schema.siteVisits);
+    expect(row).toEqual({ day, visits: 22 });
+  });
+
+  it('compte les clics de téléchargement du site par heure et système', async () => {
+    const click = (body: string, origin = 'https://hangar.pamalstudio.fr', ip = '1.2.3.4') =>
+      app.request('http://127.0.0.1:8787/site/telechargement', {
+        method: 'POST',
+        headers: { origin, 'cf-connecting-ip': ip, 'user-agent': 'Mozilla/5.0', 'content-type': 'text/plain' },
+        body
+      });
+    expect((await click('windows')).status).toBe(204);
+    await click('windows', 'https://hangar.pamalstudio.fr', '5.6.7.8');
+    await click('mac');
+    await click('linux');
+    await click('windows', 'https://ailleurs.exemple.fr');
+    for (let i = 0; i < 12; i++) await click('windows', 'https://hangar.pamalstudio.fr', '7.7.7.7');
+    const hour = Math.floor(Date.now() / 3_600_000);
+    const rows = await db.select().from(schema.siteDownloads);
+    expect(rows.sort((a, b) => a.os.localeCompare(b.os))).toEqual([
+      { hour, os: 'mac', n: 1 },
+      { hour, os: 'windows', n: 12 }
+    ]);
+  });
+
+  it('donne les visites et les téléchargements par version', async () => {
+    const release = (tag: string, assets: [string, number][]) => ({
+      tag_name: tag,
+      draft: false,
+      published_at: tag === 'v1.2.30' ? '2026-11-01T10:00:00Z' : '2026-12-01T10:00:00Z',
+      assets: assets.map(([name, download_count]) => ({ name, download_count }))
+    });
+    const gh = vi.fn(async () =>
+      Response.json([
+        release('v1.2.31+2', [
+          ['Hangar-Setup.exe', 4],
+          ['Hangar_1.2.31+2_x64-setup.exe', 30],
+          ['Hangar_1.2.31+2_x64-setup.exe.sig', 9],
+          ['Hangar_1.2.31+2_universal.dmg', 2],
+          ['Hangar_universal.app.tar.gz', 3],
+          ['latest.json', 99]
+        ]),
+        release('v1.2.30', [['Hangar_1.2.30_amd64.AppImage', 5]])
+      ])
+    );
+    vi.stubGlobal('fetch', gh);
+    try {
+      const res = await call('/api/site', { token: await good() });
+      // Un clic du 15 nov. (sous la 1.2.30, alors la dernière) en plus de ceux d'aujourd'hui (13).
+      const nov15 = Math.floor(Date.parse('2026-11-15T12:00:00Z') / 3_600_000);
+      await db.insert(schema.siteDownloads).values({ hour: nov15, os: 'windows', n: 3 });
+      const body = (await res.json()) as { visits: { n: number }[]; visitsTotal: number; releases: unknown[] };
+      expect(body.visits).toHaveLength(30);
+      expect(body.visits.at(-1)?.n).toBe(22);
+      expect(body.visitsTotal).toBe(22);
+      expect(body).toMatchObject({ siteDownloads: 13, siteDownloadsWeek: 13 });
+      expect(body.releases).toEqual([
+        { version: '1.2.31.2', at: Date.parse('2026-12-01T10:00:00Z'), windows: 4, mac: 2, linux: 0, updates: 33, site: 13 },
+        { version: '1.2.30', at: Date.parse('2026-11-01T10:00:00Z'), windows: 0, mac: 0, linux: 5, updates: 0, site: 0 }
+      ]);
+      const again = (await (await call('/api/site', { token: await good() })).json()) as { releases: { site: number }[]; siteSince: number };
+      expect(again.releases.map((r) => r.site)).toEqual([13, 3]);
+      expect(again.siteSince).toBe(nov15 * 3_600_000);
+      gh.mockImplementation(async () => new Response('', { status: 403 }));
+      expect(await (await call('/api/site', { token: await good() })).json()).toMatchObject({ releases: null });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
