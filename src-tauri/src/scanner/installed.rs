@@ -176,6 +176,16 @@ fn is_store_launcher(exe: &Path) -> bool {
     STORE_LAUNCHERS.contains(&f.as_str()) || STORE_PATHS.iter().any(|s| p.contains(s))
 }
 
+/// Hangar lui-même (ou Hangar Test) : souvent rangé par l'utilisateur dans son dossier « Jeux ».
+pub fn is_hangar(exe: &Path) -> bool {
+    let stem = exe.file_stem().unwrap_or_default().to_string_lossy().to_lowercase();
+    if matches!(stem.as_str(), "hangar" | "hangar-test") {
+        return true;
+    }
+    let own_dir = std::env::current_exe().ok().and_then(|p| p.parent().map(lower));
+    own_dir.is_some_and(|d| exe.parent().map(lower).is_some_and(|p| p.starts_with(&d)))
+}
+
 fn is_system_path(exe: &Path) -> bool {
     let p = lower(exe);
     let win = std::env::var("WINDIR").unwrap_or_else(|_| r"C:\Windows".into()).to_lowercase();
@@ -205,6 +215,7 @@ pub fn is_game(c: &Candidate) -> bool {
         || EXE_NOT_GAMES.iter().any(|x| stem.contains(x))
         || is_store_launcher(&c.exe)
         || is_system_path(&c.exe)
+        || is_hangar(&c.exe)
     {
         return false;
     }
@@ -607,6 +618,12 @@ mod tests {
         let mut r = cand("App Recovery", &ea);
         r.in_games_folder = true;
         assert!(!is_game(&r));
+        // Hangar lui-même, même rangé dans « Jeux »
+        let h = t.path().join("Hangar").join("hangar.exe");
+        touch(&h);
+        let mut hg = cand("Hangar", &h);
+        hg.in_games_folder = true;
+        assert!(!is_game(&hg));
     }
 
     #[test]

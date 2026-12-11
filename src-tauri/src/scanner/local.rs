@@ -27,6 +27,9 @@ pub fn detect_folder(root: &Path) -> Vec<Game> {
             best_exe(&e.path(), &name)
         };
         let Some(x) = x else { continue };
+        if super::installed::is_hangar(&x) {
+            continue; // Hangar lui-même (dossier local qui contient son dossier d'installation)
+        }
         let p = e.path().to_string_lossy().into_owned();
         let mut g = Game::new(format!("local:{}", p.to_lowercase()), name, "local", exe(&x, ""));
         g.install_dir = Some(p);
