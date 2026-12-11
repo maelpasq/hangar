@@ -33,12 +33,18 @@ pub struct Candidate {
 /// Exécutables des launchers de stores déjà couverts par leur propre détecteur.
 const STORE_LAUNCHERS: &[&str] = &[
     "steam.exe", "steamwebhelper.exe", "epicgameslauncher.exe", "galaxyclient.exe", "ubisoftconnect.exe",
-    "upc.exe", "uplay.exe", "eadesktop.exe", "origin.exe", "battle.net.exe", "battle.net launcher.exe",
+    "upc.exe", "uplay.exe", "eadesktop.exe", "ealauncher.exe", "origin.exe", "battle.net.exe", "battle.net launcher.exe",
     "riotclientservices.exe", "riotclientux.exe", "xboxpcapp.exe", "gamelaunchhelper.exe",
 ];
 
 /// Morceaux de chemin qui désignent un launcher de store (le jeu est détecté à part).
-const STORE_PATHS: &[&str] = &[r"\rockstar games\launcher\", r"\epic games\launcher\", r"\ubisoft game launcher\"];
+const STORE_PATHS: &[&str] = &[
+    r"\rockstar games\launcher\",
+    r"\epic games\launcher\",
+    r"\ubisoft game launcher\",
+    // EA app : EALauncher.exe, et ses outils (« App Recovery » = EALauncher.exe -recovery, Error Reporter...)
+    r"\electronic arts\ea desktop\",
+];
 
 /// Noms (normalisés) qui ne sont pas des jeux, même rangés dans un dossier « Jeux ».
 const NOT_GAMES: &[&str] = &[
@@ -595,6 +601,12 @@ mod tests {
         let mut u = cand("Jeu", &un);
         u.in_games_folder = true;
         assert!(!is_game(&u));
+        // Outils de l'EA app (« App Recovery » = EALauncher.exe -recovery) : jamais un jeu
+        let ea = t.path().join("Electronic Arts").join("EA Desktop").join("EA Desktop").join("EALauncher.exe");
+        touch(&ea);
+        let mut r = cand("App Recovery", &ea);
+        r.in_games_folder = true;
+        assert!(!is_game(&r));
     }
 
     #[test]
