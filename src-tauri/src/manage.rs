@@ -3,8 +3,9 @@
 //! Steam : pour installer, Hangar écrit le manifeste du jeu (`StateFlags` 1026, « mise à jour
 //! requise ») dans la bibliothèque qui a le plus de place et redémarre Steam en silencieux, qui
 //! télécharge le jeu. Pour désinstaller, Steam fermé, Hangar supprime le dossier du jeu et son
-//! manifeste. Epic : launcher fermé, Hangar supprime le dossier du jeu, son manifeste `.item` et
-//! son entrée de `LauncherInstalled.dat`. Toujours après une confirmation dans Hangar.
+//! manifeste. Epic : launcher fermé, Hangar supprime le dossier du jeu ; avec l'ancien launcher,
+//! aussi son manifeste `.item` et son entrée de `LauncherInstalled.dat` (le nouveau oublie
+//! lui-même un jeu dont le dossier a disparu). Toujours après une confirmation dans Hangar.
 //!
 //! Avant d'installer, Hangar propose les dossiers du launcher (`install_targets`) : Steam
 //! télécharge dans la bibliothèque choisie, Epic reçoit le dossier comme emplacement par défaut
@@ -512,9 +513,22 @@ fn epic_items() -> Vec<(PathBuf, serde_json::Value)> {
         .collect()
 }
 
+/// Installations du nouveau launcher Epic.
+fn epic_v2_entries() -> Vec<crate::scanner::epic::V2Install> {
+    fs::read_to_string(crate::scanner::epic::v2_installations()).map(|t| crate::scanner::epic::v2_entries(&t)).unwrap_or_default()
+}
+
+/// Réglages du nouveau launcher Epic (JSON).
+fn epic_v2_settings() -> PathBuf {
+    crate::scanner::epic::v2_dir().join(r"settings\app-settings.json")
+}
+
 /// Epic télécharge (installation incomplète ou mise à jour en attente) : le fermer couperait
 /// le téléchargement.
 fn epic_busy() -> bool {
+    if crate::scanner::epic::is_v2() {
+        return process_running(EPIC_EXE) && epic_v2_entries().iter().any(|e| !e.complete || e.updating());
+    }
     let pending = fs::read_dir(epic_manifests().join("Pending")).into_iter().flatten().flatten().next().is_some();
     process_running(EPIC_EXE)
         && (pending || epic_items().iter().any(|(_, v)| v["bIsIncompleteInstall"].as_bool() == Some(true)))
@@ -568,6 +582,19 @@ pub fn set_ini_value(text: &str, section: &str, key: &str, value: &str) -> Strin
 
 /// Dossiers d'Epic : celui par défaut, ceux qui contiennent déjà des jeux, puis le sien.
 fn epic_targets() -> Vec<PathBuf> {
+    if crate::scanner::epic::is_v2() {
+        let default = fs::read_to_string(epic_v2_settings())
+            .ok()
+            .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+            .and_then(|v| v["defaultInstallDir"].as_str().map(PathBuf::from))
+            .filter(|p| !p.as_os_str().is_empty());
+        let used: Vec<PathBuf> = epic_v2_entries()
+            .into_iter()
+            .filter_map(|e| Some(Path::new(&e.dir?).parent()?.to_path_buf()))
+            .collect();
+        let own = std::env::var_os("ProgramFiles").map(|p| Path::new(&p).join("Epic Games"));
+        return default.into_iter().chain(used).chain(own).collect();
+    }
     let default = epic_ini()
         .and_then(|p| fs::read_to_string(p).ok())
         .and_then(|t| ini_value(&t, EPIC_DEFAULT.0, EPIC_DEFAULT.1))
@@ -580,8 +607,36 @@ fn epic_targets() -> Vec<PathBuf> {
     default.into_iter().chain(used).chain(own).collect()
 }
 
+/// Nouveau launcher : `defaultInstallDir` de ses réglages JSON.
+fn epic_v2_set_default(wanted: &str) -> Result<(), String> {
+    let path = epic_v2_settings();
+    let read = || {
+        fs::read_to_string(&path)
+            .ok()
+            .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+            .filter(serde_json::Value::is_object)
+    };
+    let v = read().ok_or("Réglages d'Epic Games introuvables")?;
+    let same = |c: &str| c.trim_end_matches('\\').eq_ignore_ascii_case(wanted.trim_end_matches('\\'));
+    if v["defaultInstallDir"].as_str().is_some_and(same) {
+        return Ok(());
+    }
+    if epic_busy() {
+        return Err("Epic Games télécharge déjà un jeu".into());
+    }
+    // Epic réécrit ses réglages en quittant : il doit être fermé avant, et relu après.
+    close_epic();
+    let mut v = read().unwrap_or(v);
+    v["defaultInstallDir"] = serde_json::Value::String(wanted.to_string());
+    let text = serde_json::to_string_pretty(&v).map_err(|e| e.to_string())?;
+    fs::write(&path, text).map_err(|e| format!("Réglages d'Epic Games non modifiables ({e})"))
+}
+
 /// Règle le dossier proposé par la fenêtre d'installation d'Epic.
 fn epic_set_default(wanted: &str) -> Result<(), String> {
+    if crate::scanner::epic::is_v2() {
+        return epic_v2_set_default(wanted);
+    }
     let ini = epic_ini().ok_or("Réglages d'Epic Games introuvables")?;
     let text = fs::read_to_string(&ini).map_err(|_| "Réglages d'Epic Games illisibles")?;
     let same = |c: String| c.trim_end_matches('\\').eq_ignore_ascii_case(wanted.trim_end_matches('\\'));
@@ -643,6 +698,9 @@ fn epic_location(items: &[&serde_json::Value], scanned: Option<&str>, others: &[
 /// `others` : dossiers des autres jeux connus, qu'une désinstallation ne doit jamais emporter.
 pub fn epic_uninstall(g: &Game, others: &[PathBuf]) -> Result<String, String> {
     let app = g.id.strip_prefix("epic:").filter(|a| !a.is_empty()).ok_or("Identifiant Epic invalide.")?;
+    if crate::scanner::epic::is_v2() {
+        return epic_v2_uninstall(g, app, others);
+    }
     let base = crate::scanner::program_data().join("Epic");
     let items: Vec<(PathBuf, serde_json::Value)> =
         epic_items().into_iter().filter(|(_, v)| v["AppName"].as_str() == Some(app)).collect();
@@ -662,6 +720,27 @@ pub fn epic_uninstall(g: &Game, others: &[PathBuf]) -> Result<String, String> {
         let _ = fs::write(&dat, t);
     }
     log::info!("désinstallation Epic de {app}");
+    Ok(format!("{} est désinstallé.", g.name))
+}
+
+/// Nouveau launcher : mêmes garde-fous que l'ancien, d'après `installations.jsonl`. Seul le
+/// dossier du jeu est supprimé : le launcher oublie ensuite le jeu tout seul.
+fn epic_v2_uninstall(g: &Game, app: &str, others: &[PathBuf]) -> Result<String, String> {
+    let values: Vec<serde_json::Value> = epic_v2_entries()
+        .into_iter()
+        .filter(|e| e.app() == app)
+        .map(|e| serde_json::json!({ "InstallLocation": e.dir, "LaunchExecutable": e.launch_executable }))
+        .collect();
+    let refs: Vec<&serde_json::Value> = values.iter().collect();
+    let location = epic_location(&refs, g.install_dir.as_deref(), others).inspect_err(|e| {
+        log::warn!("désinstallation Epic de {app} refusée : {e}");
+    })?;
+    if epic_busy() {
+        return Err("Epic Games télécharge un jeu : attends la fin du téléchargement puis réessaie.".into());
+    }
+    close_epic();
+    remove_dir(&location)?;
+    log::info!("désinstallation Epic de {app} (nouveau launcher)");
     Ok(format!("{} est désinstallé.", g.name))
 }
 

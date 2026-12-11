@@ -299,6 +299,15 @@ impl Artworks {
 
     fn epic_catalog(&self) -> &HashMap<String, Vec<Value>> {
         self.epic.get_or_init(|| {
+            // Nouveau launcher Epic d'abord, puis l'ancien (`catcache.bin`).
+            let v2 = crate::scanner::epic::v2_catalog_path();
+            if let Ok(text) = fs::read_to_string(&v2) {
+                let cat = parse_epic_catalog_v2(&text);
+                if !cat.is_empty() {
+                    log::info!("Epic : catalogue local {} ({} entrées)", v2.display(), cat.len());
+                    return cat;
+                }
+            }
             for p in crate::scanner::epic::catcache_paths() {
                 if let Ok(raw) = fs::read(&p) {
                     let cat = parse_epic_catalog(&raw);
@@ -539,6 +548,19 @@ pub fn parse_epic_catalog(raw: &[u8]) -> HashMap<String, Vec<Value>> {
             let id = it.get("id")?.as_str()?.to_string();
             let imgs = it.get("keyImages")?.as_array()?.clone();
             Some((id, imgs))
+        })
+        .collect()
+}
+
+/// `catalog-cache.json` du nouveau launcher Epic : `{ "items": { "<id>": { "item": { id, keyImages } } } }`.
+pub fn parse_epic_catalog_v2(text: &str) -> HashMap<String, Vec<Value>> {
+    let Ok(v) = serde_json::from_str::<Value>(text) else { return HashMap::new() };
+    let Some(items) = v.get("items").and_then(Value::as_object) else { return HashMap::new() };
+    items
+        .values()
+        .filter_map(|e| {
+            let it = e.get("item")?;
+            Some((it.get("id")?.as_str()?.to_string(), it.get("keyImages")?.as_array()?.clone()))
         })
         .collect()
 }

@@ -69,7 +69,7 @@ pub fn launcher_present(store: &str) -> bool {
     match store {
         "steam" => steam::steam_root().is_some(),
         "epic" if mac => epic::launcher_installed(),
-        "epic" => pd.join("Epic").join("EpicGamesLauncher").is_dir(),
+        "epic" => epic::present_windows(),
         "gog" => gog::galaxy_installed(),
         "riot" => riot::client().is_some(),
         "rockstar" => rockstar::launcher_exe().is_some(),
