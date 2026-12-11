@@ -212,6 +212,15 @@
     filter: none;
   }
 
+  /* Pointeur sur la jaquette elle-même (pas sur Lancer) : elle s'éclaire, pour dire qu'on peut cliquer. */
+  .cover > :global(*:not(.ov)) {
+    transition: filter 0.3s ease;
+  }
+
+  .cover:hover > :global(*:not(.ov)) {
+    filter: brightness(1.15);
+  }
+
   .ov {
     position: absolute;
     inset: 0;
@@ -244,7 +253,10 @@
     transform: translate(-50%, 10px);
     transition:
       opacity 0.25s,
-      transform 0.35s var(--ease);
+      transform 0.35s var(--ease),
+      background 0.2s,
+      color 0.2s,
+      box-shadow 0.25s;
   }
 
   .card:hover .play,
@@ -253,8 +265,17 @@
     transform: translate(-50%, 0);
   }
 
-  .play:hover {
-    transform: translate(-50%, 0) scale(1.05);
+  /* Pointeur sur Lancer : le bouton passe à la couleur d'accent. */
+  .card .play:hover,
+  .play:focus-visible {
+    transform: translate(-50%, 0) scale(1.06);
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 10px 26px -8px var(--accent-shadow);
+  }
+
+  .card .play:active {
+    transform: translate(-50%, 0) scale(0.97);
   }
 
   .info {
