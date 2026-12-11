@@ -29,7 +29,6 @@
   import { hoursLabel, plural, relativeDay } from '../util/format';
   import { isLinux, isMac } from '../util/platform';
   import { RELEASES, notesBetween, notesVersion } from '../util/release-notes';
-  import { env as testEnv } from '../components/Logo.svelte';
   import { suspensionText } from '../util/suspension';
 
   type SectionId = 'account' | 'friends' | 'general' | 'appearance' | 'pad' | 'launchers' | 'library' | 'covers';
@@ -801,11 +800,11 @@
                   <span class="lbl">Hangar {version}</span>
                   <span class="hint" aria-live="polite">{updater.label}</span>
                 </span>
-                {#if version && notesBetween(RELEASES, null, notesVersion(RELEASES, version, testEnv.dev)).length}
+                {#if version && notesBetween(RELEASES, null, notesVersion(RELEASES, version, false)).length}
                   <button
                     class="btn-s"
                     onclick={() =>
-                      (ui.modal = { kind: 'whatsNew', version: notesVersion(RELEASES, version, testEnv.dev), since: null, manual: true })}
+                      (ui.modal = { kind: 'whatsNew', version: notesVersion(RELEASES, version, false), since: null, manual: true })}
                     >Nouveautés</button
                   >
                 {/if}
