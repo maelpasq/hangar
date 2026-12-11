@@ -86,7 +86,7 @@ Hangar recherche alors les jaquettes et bannières manquantes. La clé reste sur
 | Store | Windows | macOS |
 |---|---|---|
 | Steam | ✓ | ✓ |
-| Epic Games | ✓ | ✓ |
+| Epic Games (ancien et nouveau launcher) | ✓ | ✓ |
 | GOG | ✓ | ✓ (jeux installés dans Applications) |
 | Ubisoft Connect | ✓ | |
 | EA app | ✓ | |

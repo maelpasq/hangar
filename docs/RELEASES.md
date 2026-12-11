@@ -72,6 +72,7 @@ Epic Games a sorti un nouveau launcher : Hangar le prend en charge, sans rien ch
 
 #### Corrections
 - **Nouveau launcher Epic Games** : avec le nouveau launcher d'Epic, Hangar ne trouvait plus les jeux Epic installés ni ceux de ta bibliothèque, et leurs jaquettes, le dossier d'installation et la désinstallation depuis Hangar ne marchaient plus. Hangar lit maintenant les deux launchers, l'ancien comme le nouveau : tes jeux, ton temps de jeu et tes favoris restent là.
+- **Bouton Lancer** : dans la bibliothèque, survoler le bouton « Lancer » d'une jaquette le met maintenant bien en évidence (il passe à la couleur d'accent, aussi au clavier), et la jaquette s'éclaire seule quand le pointeur est dessus : on voit tout de suite où l'on va cliquer.
 
 ### 1.2.31 - 30 novembre 2026
 Tes launchers sont à un clic : ouvre Steam, Epic, GOG Galaxy ou les autres depuis Hangar, directement sur la page du jeu quand c'est possible.
