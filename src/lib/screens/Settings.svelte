@@ -28,7 +28,8 @@
   import { MAX_PROFILE_GAMES } from '../util/sync';
   import { hoursLabel, plural, relativeDay } from '../util/format';
   import { isLinux, isMac } from '../util/platform';
-  import { RELEASES, notesBetween } from '../util/release-notes';
+  import { RELEASES, notesBetween, notesVersion } from '../util/release-notes';
+  import { env as testEnv } from '../components/Logo.svelte';
   import { suspensionText } from '../util/suspension';
 
   type SectionId = 'account' | 'friends' | 'general' | 'appearance' | 'pad' | 'launchers' | 'library' | 'covers';
@@ -800,8 +801,11 @@
                   <span class="lbl">Hangar {version}</span>
                   <span class="hint" aria-live="polite">{updater.label}</span>
                 </span>
-                {#if version && notesBetween(RELEASES, null, version).length}
-                  <button class="btn-s" onclick={() => (ui.modal = { kind: 'whatsNew', version, since: null, manual: true })}
+                {#if version && notesBetween(RELEASES, null, notesVersion(RELEASES, version, testEnv.dev)).length}
+                  <button
+                    class="btn-s"
+                    onclick={() =>
+                      (ui.modal = { kind: 'whatsNew', version: notesVersion(RELEASES, version, testEnv.dev), since: null, manual: true })}
                     >Nouveautés</button
                   >
                 {/if}

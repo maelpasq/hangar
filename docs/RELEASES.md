@@ -17,7 +17,7 @@ Une version publiée part chez tous les utilisateurs : le bouton « Mettre à jo
    - puis des sections `#### Nouveautés`, `#### Améliorations`, `#### Corrections` (seulement celles qui ont du contenu), chacune en liste à puces : un point par changement visible, concret, du point de vue de l'utilisateur (ce qui change pour lui, où, sur quel système si ce n'est pas partout) ;
    - jamais de `###` dans l'entrée (il marque la version suivante), ni de détail interne (noms de fichiers, refactorisations, CI) sauf s'il a un effet visible.
 
-   Cette même entrée s'affiche **dans Hangar**, dans la fenêtre « Hangar a été mis à jour » au premier démarrage après la mise à jour (et via Paramètres > Général > Nouveautés), pour que chacun comprenne pourquoi il a mis à jour. Elle est lue dans ce fichier au build (`src/lib/util/release-notes.ts`, aucun réseau) : sans entrée, pas de fenêtre. Seuls l'accroche, les titres `####`, les puces et le gras `**...**` sont rendus. Pour une grosse mise à jour, une ligne `<!-- vitrine: social -->` sous l'accroche (invisible sur GitHub) ajoute en tête de la fenêtre une vitrine illustrée et animée (`social` : compte et amis, `src/lib/components/SocialArt.svelte` et `SocialPitch.svelte` ; `badges` : badges du profil, `BadgesArt.svelte` et `BadgesPitch.svelte` ; branchés dans `WhatsNew.svelte`). Vérifie le rendu avant de committer : `npm run dev:web`, Paramètres > Général > Nouveautés.
+   Cette même entrée s'affiche **dans Hangar**, dans la fenêtre « Hangar a été mis à jour » au premier démarrage après la mise à jour (et via Paramètres > Général > Nouveautés), pour que chacun comprenne pourquoi il a mis à jour. Elle est lue dans ce fichier au build (`src/lib/util/release-notes.ts`, aucun réseau) : sans entrée, pas de fenêtre. Seuls l'accroche, les titres `####`, les puces et le gras `**...**` sont rendus. Pour une grosse mise à jour, une ligne `<!-- vitrine: social -->` sous l'accroche (invisible sur GitHub) ajoute en tête de la fenêtre une vitrine illustrée et animée (`social` : compte et amis, `src/lib/components/SocialArt.svelte` et `SocialPitch.svelte` ; `badges` : badges du profil, `BadgesArt.svelte` et `BadgesPitch.svelte` ; `epic` : prise en charge du nouveau launcher Epic Games, `EpicArt.svelte` et `EpicPitch.svelte` ; branchés dans `WhatsNew.svelte`). Vérifie le rendu avant de committer : `npm run dev:web`, Paramètres > Général > Nouveautés. Hangar Test montre en avance l'entrée de la prochaine version déjà écrite (au démarrage une fois, puis via Nouveautés), pour la valider avant de publier.
 
    Puis committer :
    ```bash
@@ -65,6 +65,13 @@ Si un build échoue : corrige, committe, puis publie un nouveau `patch`. Ne dép
 ## Historique
 
 Une entrée par version, la plus récente en haut. La description s'adresse aux utilisateurs.
+
+### 1.2.32 - 11 décembre 2026
+Epic Games a sorti un nouveau launcher : Hangar le prend en charge, sans rien changer pour toi.
+<!-- vitrine: epic -->
+
+#### Corrections
+- **Nouveau launcher Epic Games** : avec le nouveau launcher d'Epic, Hangar ne trouvait plus les jeux Epic installés ni ceux de ta bibliothèque, et leurs jaquettes, le dossier d'installation et la désinstallation depuis Hangar ne marchaient plus. Hangar lit maintenant les deux launchers, l'ancien comme le nouveau : tes jeux, ton temps de jeu et tes favoris restent là.
 
 ### 1.2.31 - 30 novembre 2026
 Tes launchers sont à un clic : ouvre Steam, Epic, GOG Galaxy ou les autres depuis Hangar, directement sur la page du jeu quand c'est possible.

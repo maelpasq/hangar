@@ -43,7 +43,8 @@
   import WhatsNew from './lib/modals/WhatsNew.svelte';
   import UpdateFixes from './lib/modals/UpdateFixes.svelte';
   import { openStartPage } from './lib/start-page';
-  import { RELEASES, notesBetween } from './lib/util/release-notes';
+  import { RELEASES, notesBetween, notesVersion } from './lib/util/release-notes';
+  import { getIdentifier } from '@tauri-apps/api/app';
   import GamePage from './lib/screens/GamePage.svelte';
   import Home from './lib/screens/Home.svelte';
   import Library from './lib/screens/Library.svelte';
@@ -140,6 +141,16 @@
     } catch {
       return;
     }
+    // Hangar Test montre en avance les notes de la prochaine version (validation avant publication).
+    let preview = false;
+    if ('__TAURI_INTERNALS__' in window) {
+      try {
+        preview = (await getIdentifier()).endsWith('.test');
+      } catch {
+        // identifiant introuvable : notes de la version installée
+      }
+    }
+    version = notesVersion(RELEASES, version, preview);
     const since = library.state.lastVersion;
     if (since === version) return;
     const show = library.state.onboarded && notesBetween(RELEASES, since, version).length > 0;

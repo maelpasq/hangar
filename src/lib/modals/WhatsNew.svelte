@@ -3,6 +3,8 @@
   // depuis les Paramètres), pour que chacun sache ce qui a changé.
   import BadgesArt from '../components/BadgesArt.svelte';
   import BadgesPitch from '../components/BadgesPitch.svelte';
+  import EpicArt from '../components/EpicArt.svelte';
+  import EpicPitch from '../components/EpicPitch.svelte';
   import Modal from '../components/Modal.svelte';
   import SocialArt from '../components/SocialArt.svelte';
   import SocialPitch from '../components/SocialPitch.svelte';
@@ -21,7 +23,8 @@
   const spotlight = $derived(notes.find((r) => r.spotlight)?.spotlight ?? null);
   const social = $derived(spotlight === 'social');
   const badges = $derived(spotlight === 'badges');
-  const rich = $derived(social || badges);
+  const epic = $derived(spotlight === 'epic');
+  const rich = $derived(social || badges || epic);
 
   function done() {
     if (!manual && library.state.lastVersion !== version) {
@@ -45,7 +48,7 @@
 </script>
 
 {#snippet art()}
-  {#if badges}<BadgesArt />{:else}<SocialArt />{/if}
+  {#if badges}<BadgesArt />{:else if epic}<EpicArt />{:else}<SocialArt />{/if}
 {/snippet}
 
 {#snippet text(text: string)}
@@ -60,7 +63,7 @@
   hero={rich ? art : undefined}
 >
   {#if rich}
-    {#if badges}<BadgesPitch />{:else}<SocialPitch />{/if}
+    {#if badges}<BadgesPitch />{:else if epic}<EpicPitch />{:else}<SocialPitch />{/if}
     <p class="all">Toutes les nouveautés</p>
   {/if}
   {#each notes as r (r.version)}

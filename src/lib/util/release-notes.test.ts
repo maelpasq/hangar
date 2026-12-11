@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RELEASES, boldParts, compareVersions, displayVersion, isSameBaseFix, notesBetween, parseFixes, parseReleases } from './release-notes';
+import { RELEASES, boldParts, compareVersions, displayVersion, isSameBaseFix, notesBetween, notesVersion, parseFixes, parseReleases } from './release-notes';
 
 const MD = `# Versions
 
@@ -70,6 +70,14 @@ describe('notes de version', () => {
     expect(notesBetween(all, '1.2.9', '1.2.10.1').map((r) => r.version)).toEqual(['1.2.10']);
     expect(notesBetween(all, '1.2.10', '1.2.10.1')).toEqual([]);
     expect(notesBetween(all, '1.2.10.1', '1.2.10.2')).toEqual([]);
+  });
+
+  it('montre en avance la prochaine version dans Hangar Test', () => {
+    const all = parseReleases(MD);
+    expect(notesVersion(all, '1.2.9', false)).toBe('1.2.9');
+    expect(notesVersion(all, '1.2.9', true)).toBe('1.2.10');
+    expect(notesVersion(all, '1.2.9.2', true)).toBe('1.2.10');
+    expect(notesVersion(all, '1.2.10', true)).toBe('1.2.10');
   });
 
   it('découpe le gras sans HTML', () => {

@@ -149,3 +149,13 @@ export function boldParts(text: string): { text: string; bold: boolean }[] {
 }
 
 export const RELEASES = parseReleases(releasesMd);
+
+/**
+ * Version dont on montre les notes. Hangar Test (`preview`) montre en avance l'entrée de la
+ * prochaine version déjà écrite dans l'historique, pour valider sa fenêtre avant de publier.
+ */
+export function notesVersion(all: ReleaseNotes[], current: string, preview: boolean): string {
+  if (!preview) return current;
+  const next = all.find((r) => compareVersions(r.version, displayVersion(current)) > 0);
+  return next ? next.version : current;
+}
