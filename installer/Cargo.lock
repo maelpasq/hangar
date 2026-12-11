@@ -1166,7 +1166,7 @@ dependencies = [
 
 [[package]]
 name = "hangar-setup"
-version = "1.2.31+2"
+version = "1.2.32"
 dependencies = [
  "serde",
  "tauri",
