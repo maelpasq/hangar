@@ -286,6 +286,10 @@ Première version publique de Hangar 2 : interface Svelte fidèle à la maquette
 
 Une entrée par correctif (4e chiffre), le plus récent en haut, écrite avant `npm run correctif`. Ce n'est pas une patch note : la release du correctif reprend toutes les entrées de sa version de base, et Hangar les montre (celles plus récentes que la version installée) dans une fenêtre avant d'installer. Une puce par correction, courte, pour les utilisateurs.
 
+### 1.2.32.2 - 12 décembre 2026
+
+- Windows : les boutons Réduire, Agrandir et Fermer touchent le haut de la fenêtre, sur toute la hauteur de la barre.
+
 ### 1.2.32.1 - 11 décembre 2026
 
 - Les outils de l'EA app (« App Recovery » notamment) ne sont plus pris pour des jeux.
