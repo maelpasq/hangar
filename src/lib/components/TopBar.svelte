@@ -271,6 +271,7 @@
   .right {
     display: flex;
     align-items: center;
+    align-self: stretch;
     gap: 2px;
   }
 
@@ -283,9 +284,10 @@
   }
 
 
+  /* Toute la hauteur de la barre : collés en haut, icône alignée sur les autres */
   .wbtn {
+    align-self: stretch;
     width: 46px;
-    height: 44px;
     display: grid;
     place-items: center;
     color: var(--muted);
