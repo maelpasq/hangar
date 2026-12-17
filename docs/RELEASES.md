@@ -286,6 +286,11 @@ Première version publique de Hangar 2 : interface Svelte fidèle à la maquette
 
 Une entrée par correctif (4e chiffre), le plus récent en haut, écrite avant `npm run correctif`. Ce n'est pas une patch note : la release du correctif reprend toutes les entrées de sa version de base, et Hangar les montre (celles plus récentes que la version installée) dans une fenêtre avant d'installer. Une puce par correction, courte, pour les utilisateurs.
 
+### 1.2.32.3 - 17 décembre 2026
+
+- Accueil et fiche d'un jeu : les rangées de jaquettes qui dépassent se font défiler avec une barre au survol et des flèches à gauche et à droite, aussi quand la fenêtre est petite.
+- Discord : ton statut montre un bouton « Installer Hangar » aux autres.
+
 ### 1.2.32.2 - 12 décembre 2026
 
 - Windows : les boutons Réduire, Agrandir et Fermer touchent le haut de la fenêtre, sur toute la hauteur de la barre.
