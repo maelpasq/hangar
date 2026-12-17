@@ -184,14 +184,32 @@ dd {
   display: flex;
   gap: 16px;
   overflow-x: auto;
+  overflow-y: hidden;
   padding: 18px 24px 30px;
   margin: -18px -24px -18px;
-  scrollbar-width: none;
   scroll-padding-inline: 24px;
 }
 
+/* Rangée plus large que la fenêtre (classes posées par ScrollRow) : barre de défilement du
+   style de la barre latérale, visible seulement au survol. Elle prend 12 px sous la rangée :
+   la marge du bas les reprend pour garder l'espacement de la maquette. */
+.row.overflowing {
+  margin-bottom: -30px;
+}
+
 .row::-webkit-scrollbar {
-  display: none;
+  height: 12px;
+}
+
+.row::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 10px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+
+.row.hovered::-webkit-scrollbar-thumb {
+  background-color: rgb(var(--ink) / 0.1);
 }
 
 .section-head {

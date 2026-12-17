@@ -8,6 +8,7 @@
   import Cover from '../components/Cover.svelte';
   import FavButton from '../components/FavButton.svelte';
   import GameCard from '../components/GameCard.svelte';
+  import ScrollRow from '../components/ScrollRow.svelte';
   import Icon from '../components/Icon.svelte';
   import PlayButton from '../components/PlayButton.svelte';
   import StoreLogo from '../components/StoreLogo.svelte';
@@ -302,11 +303,11 @@
 
   {#if similar.length}
     <h2 class="sim">Aussi dans ta bibliothèque</h2>
-    <div class="row">
+    <ScrollRow cover={150}>
       {#each similar as g, i (g.id)}
         <GameCard game={g} index={i} width={150} variant="small" fav={false} />
       {/each}
-    </div>
+    </ScrollRow>
   {/if}
 </div>
 

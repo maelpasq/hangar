@@ -2,6 +2,7 @@
   // Accueil : carrousel, Reprendre, Favoris, Les plus joués.
   import { art } from '../art.svelte';
   import GameCard from '../components/GameCard.svelte';
+  import ScrollRow from '../components/ScrollRow.svelte';
   import HeroCarousel from '../components/HeroCarousel.svelte';
   import Icon from '../components/Icon.svelte';
   import TopPlayedList from '../components/TopPlayedList.svelte';
@@ -85,11 +86,11 @@
         <h2>Reprendre</h2>
         <span class="sub">Tes dernières sessions</span>
       </div>
-      <div class="row">
+      <ScrollRow cover={158}>
         {#each recent as g, i (g.id)}
           <GameCard game={g} index={i} width={158} meta="last" variant="row" />
         {/each}
-      </div>
+      </ScrollRow>
     {/if}
 
     {#if library.favorites.length}
@@ -97,11 +98,11 @@
         <h2>Favoris</h2>
         <span class="sub">{plural(library.favorites.length, 'jeu épinglé', 'jeux épinglés')}</span>
       </div>
-      <div class="row">
+      <ScrollRow cover={158}>
         {#each library.favorites as g, i (g.id)}
           <GameCard game={g} index={i} width={158} meta="store" variant="row" />
         {/each}
-      </div>
+      </ScrollRow>
     {/if}
 
     {#if top.length}
@@ -117,11 +118,11 @@
         <span class="grow"></span>
         <button class="link" onclick={() => ui.libraryAll()}>Toute la bibliothèque</button>
       </div>
-      <div class="row">
+      <ScrollRow cover={158}>
         {#each vis.slice(0, 12) as g, i (g.id)}
           <GameCard game={g} index={i} width={158} meta="store" variant="row" />
         {/each}
-      </div>
+      </ScrollRow>
     {/if}
   {/if}
 </div>

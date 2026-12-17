@@ -141,6 +141,9 @@ pub fn frame(op: u32, payload: &serde_json::Value) -> Vec<u8> {
 /// Image « hangar » envoyée dans Discord (portail développeur > Rich Presence > Art Assets).
 const HANGAR_ASSET: &str = "hangar";
 
+/// Site de téléchargement de Hangar, cible du bouton « Installer Hangar » de la présence.
+const SITE_URL: &str = "https://hangar.pamalstudio.fr";
+
 /// Activité « en jeu » : le nom du jeu en titre (à la place de « Hangar »), « Lancé avec Hangar »
 /// dessous, chronomètre depuis `start_ms`, et l'adresse web de sa jaquette si elle est connue, avec
 /// l'icône Hangar dans le coin. Discord télécharge lui-même l'image.
@@ -165,6 +168,8 @@ pub fn activity(game: Option<(&str, u64, Option<&str>)>, nonce: u64) -> serde_js
             "details": "Lancé avec Hangar",
             "timestamps": { "start": start_ms / 1000 },
             "assets": assets,
+            // Bouton vu par les autres sur le profil (Discord ne le montre pas à soi-même).
+            "buttons": [{ "label": "Installer Hangar", "url": SITE_URL }],
         })
     });
     serde_json::json!({
@@ -261,6 +266,9 @@ mod tests {
         let assets = &a["args"]["activity"]["assets"];
         assert_eq!(assets["large_image"], "https://cdn2.steamgriddb.com/grid/a.png");
         assert_eq!(assets["small_image"], HANGAR_ASSET);
+        let button = &a["args"]["activity"]["buttons"][0];
+        assert_eq!(button["label"], "Installer Hangar");
+        assert_eq!(button["url"], SITE_URL);
         let sans = activity(Some(("Jeu local", 0, None)), 1);
         assert_eq!(sans["args"]["activity"]["assets"]["large_image"], HANGAR_ASSET);
         assert!(sans["args"]["activity"]["assets"]["small_image"].is_null());
