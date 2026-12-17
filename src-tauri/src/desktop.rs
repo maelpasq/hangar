@@ -57,11 +57,15 @@ pub struct TrayGame {
     pub cover: Option<String>,
 }
 
-/// Ce qu'affiche le menu Hangar : jeux récents et apparence de l'app.
+/// Jeux installés proposés par la recherche du menu Hangar (au plus).
+pub const MAX_LIBRARY: usize = 5000;
+
+/// Ce qu'affiche le menu Hangar : jeux récents, jeux installés (recherche) et apparence de l'app.
 #[derive(Serialize, Clone, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct TrayState {
     games: Vec<TrayGame>,
+    library: Vec<TrayGame>,
     theme: String,
     accent: String,
 }
@@ -230,9 +234,10 @@ pub fn init_tray(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Hauteur du menu Hangar (logique) : en-tête, une ligne par jeu (au moins une), deux actions.
+/// Hauteur du menu Hangar (logique) : en-tête, recherche, une ligne par jeu (au moins une),
+/// deux actions. Les résultats de la recherche défilent dans la même place.
 pub fn menu_height(games: usize) -> f64 {
-    180.0 + 52.0 * games.clamp(1, MAX_RECENTS) as f64
+    226.0 + 52.0 * games.clamp(1, MAX_RECENTS) as f64
 }
 
 /// Position du menu (physique) : centré sur le clic, au-dessus de l'icône si elle est en bas
@@ -336,19 +341,20 @@ fn local_image(src: Option<String>) -> Option<String> {
     src.filter(|s| s.starts_with("http://asset.localhost/") || s.starts_with("asset://localhost/"))
 }
 
-/// Remplace les jeux récents (au plus MAX_RECENTS, noms raccourcis) et l'apparence du menu.
-pub fn set_recents(app: &AppHandle, games: Vec<TrayGame>, theme: String, accent: String) {
-    let games: Vec<TrayGame> = games
-        .into_iter()
-        .take(MAX_RECENTS)
-        .map(|g| {
-            let mut name: String = g.name.chars().take(48).collect();
-            if name.len() < g.name.len() {
-                name.push('…');
-            }
-            TrayGame { id: g.id, name, cover: local_image(g.cover) }
-        })
-        .collect();
+/// Nom raccourci (48 caractères) et jaquette seulement locale.
+fn tray_game(g: TrayGame) -> TrayGame {
+    let mut name: String = g.name.chars().take(48).collect();
+    if name.len() < g.name.len() {
+        name.push('…');
+    }
+    TrayGame { id: g.id, name, cover: local_image(g.cover) }
+}
+
+/// Remplace les jeux récents (au plus MAX_RECENTS), les jeux installés que la recherche du
+/// menu propose (au plus MAX_LIBRARY) et l'apparence du menu.
+pub fn set_recents(app: &AppHandle, games: Vec<TrayGame>, library: Vec<TrayGame>, theme: String, accent: String) {
+    let games: Vec<TrayGame> = games.into_iter().take(MAX_RECENTS).map(tray_game).collect();
+    let library: Vec<TrayGame> = library.into_iter().take(MAX_LIBRARY).map(tray_game).collect();
     let theme = if matches!(theme.as_str(), "dark" | "light" | "system") { theme } else { "dark".into() };
     let accent = if accent.len() == 7 && accent.starts_with('#') && accent[1..].chars().all(|c| c.is_ascii_hexdigit()) {
         accent
@@ -363,7 +369,7 @@ pub fn set_recents(app: &AppHandle, games: Vec<TrayGame>, theme: String, accent:
             Err(e) => log::warn!("menu de l'icône : {e}"),
         }
     }
-    *STATE.lock().unwrap_or_else(|p| p.into_inner()) = Some(TrayState { games, theme, accent });
+    *STATE.lock().unwrap_or_else(|p| p.into_inner()) = Some(TrayState { games, library, theme, accent });
 }
 
 /// Active ou coupe le raccourci global. Faux si un autre programme l'utilise déjà.

@@ -6,6 +6,7 @@
   import { api } from './lib/api';
   import { isLinux } from './lib/util/platform';
   import { art } from './lib/art.svelte';
+  import type { Game } from './lib/types';
   import ContextMenu from './lib/components/ContextMenu.svelte';
   import LaunchOverlay from './lib/components/LaunchOverlay.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
@@ -115,19 +116,22 @@
       .catch(() => {});
   });
 
-  // Menu de l'icône : les 5 derniers jeux lancés, avec leur jaquette, et l'apparence de l'app.
+  // Menu de l'icône : les 5 derniers jeux lancés, avec leur jaquette, les jeux installés (pour
+  // sa recherche) et l'apparence de l'app.
   let trayKey = '';
   $effect(() => {
+    const item = (g: Game) => ({ id: g.id, name: library.name(g), cover: art.cover(g)?.src ?? null });
     const recents = library.installed
       .filter((g) => library.totals(g.id).lastPlayed > 0)
       .sort((a, b) => library.totals(b.id).lastPlayed - library.totals(a.id).lastPlayed)
       .slice(0, 5)
-      .map((g) => ({ id: g.id, name: library.name(g), cover: art.cover(g)?.src ?? null }));
+      .map(item);
+    const all = library.installed.map(item);
     const { theme, accent } = library.state;
-    const key = JSON.stringify([recents, theme, accent]);
+    const key = JSON.stringify([recents, all, theme, accent]);
     if (!library.ready || key === trayKey) return;
     trayKey = key;
-    api.setTrayRecents(recents, theme, accent).catch(() => {});
+    api.setTrayRecents(recents, all, theme, accent).catch(() => {});
   });
 
   // Pas d'ambiance propre aux écrans Bibliothèque / Paramètres : on garde la dernière.

@@ -496,17 +496,21 @@ pub fn close_main(app: AppHandle, quit: bool) {
     }
 }
 
-/// Jeux récents du menu de l'icône (seulement des jeux connus) et apparence de l'app.
+/// Jeux récents et jeux installés (recherche) du menu de l'icône, seulement des jeux connus,
+/// et apparence de l'app.
 #[tauri::command]
 pub fn set_tray_recents(
     app: AppHandle,
     ctx: Ctxs<'_>,
     games: Vec<crate::desktop::TrayGame>,
+    library: Option<Vec<crate::desktop::TrayGame>>,
     theme: String,
     accent: String,
 ) {
-    let games = games.into_iter().filter(|g| ctx.known.get(&g.id).is_some()).collect();
-    crate::desktop::set_recents(&app, games, theme, accent);
+    let known = |g: &crate::desktop::TrayGame| ctx.known.get(&g.id).is_some();
+    let games = games.into_iter().filter(known).collect();
+    let library = library.unwrap_or_default().into_iter().filter(known).collect();
+    crate::desktop::set_recents(&app, games, library, theme, accent);
 }
 
 /// Contenu du menu Hangar de l'icône (demandé par sa fenêtre).

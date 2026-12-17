@@ -51,7 +51,7 @@ export interface Api {
   /** La Game Bar de Windows s'ouvre avec le bouton Xbox (faux hors Windows). */
   gameBarOnButton(): Promise<boolean>;
   /** Jeux récents du menu de l'icône et apparence de l'app (thème, accent). */
-  setTrayRecents(games: TrayGame[], theme: string, accent: string): Promise<void>;
+  setTrayRecents(games: TrayGame[], library: TrayGame[], theme: string, accent: string): Promise<void>;
   /** Fenêtre du menu de l'icône : son contenu. */
   trayState(): Promise<TrayState>;
   /** Fenêtre du menu de l'icône : `show`, `quit`, `hide` ou `game:<id>`. */
@@ -241,7 +241,7 @@ async function tauriApi(): Promise<Api> {
     setDesktop: (closeAction, globalShortcut, padButton) => invoke('set_desktop', { closeAction, globalShortcut, padButton }),
     padBack: (restore) => invoke('pad_back', { restore }),
     gameBarOnButton: () => invoke('game_bar_on_button'),
-    setTrayRecents: (games, theme, accent) => invoke('set_tray_recents', { games, theme, accent }),
+    setTrayRecents: (games, library, theme, accent) => invoke('set_tray_recents', { games, library, theme, accent }),
     trayState: () => invoke('tray_state'),
     trayAction: (action) => invoke('tray_action', { action }),
     onMainHidden: (cb) => on<null>('main://hidden', () => cb()),

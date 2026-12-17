@@ -297,6 +297,13 @@ export function mockApi(): Api {
         { id: 'steam:1293830', name: 'Forza Horizon 5', cover: null },
         { id: 'riot:valorant', name: 'VALORANT', cover: null }
       ],
+      library: [
+        { id: 'steam:1293830', name: 'Forza Horizon 5', cover: null },
+        { id: 'steam:526870', name: 'Satisfactory', cover: null },
+        { id: 'steam:1245620', name: 'Elden Ring', cover: null },
+        { id: 'epic:hades', name: 'Hades', cover: null },
+        { id: 'riot:valorant', name: 'VALORANT', cover: null }
+      ],
       theme: 'dark',
       accent: '#7c6cff'
     }),

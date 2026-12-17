@@ -164,6 +164,8 @@ export interface TrayGame {
 /** Contenu du menu de l'icône. */
 export interface TrayState {
   games: TrayGame[];
+  /** Jeux installés, pour la recherche du menu. */
+  library: TrayGame[];
   theme: string;
   accent: string;
 }
