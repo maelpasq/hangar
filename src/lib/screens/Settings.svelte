@@ -820,6 +820,10 @@
                 {/if}
               </div>
             </section>
+
+            <p class="hint marks">
+              Hangar est un projet indépendant, sans affiliation ni partenariat avec Valve, Epic Games, GOG, Ubisoft, Electronic Arts, Blizzard, Riot Games, Rockstar Games ou Microsoft. Les noms, logos et jaquettes appartiennent à leurs propriétaires respectifs et servent uniquement à identifier les launchers et les jeux.
+            </p>
           {:else if section === 'appearance'}
             <section class="group" aria-label="Thème">
               <h3>Thème</h3>
@@ -1469,6 +1473,11 @@
     font-size: 12.5px;
     line-height: 1.45;
     color: var(--muted);
+  }
+
+  .hint.marks {
+    padding: 0 20px;
+    text-wrap: pretty;
   }
 
   .hint.err {
