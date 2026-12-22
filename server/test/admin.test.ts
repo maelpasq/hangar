@@ -446,11 +446,13 @@ describe('site', () => {
     await click('windows', 'https://hangar.pamalstudio.fr', '5.6.7.8');
     await click('mac');
     await click('linux');
+    await click('amiga');
     await click('windows', 'https://ailleurs.exemple.fr');
     for (let i = 0; i < 12; i++) await click('windows', 'https://hangar.pamalstudio.fr', '7.7.7.7');
     const hour = Math.floor(Date.now() / 3_600_000);
     const rows = await db.select().from(schema.siteDownloads);
     expect(rows.sort((a, b) => a.os.localeCompare(b.os))).toEqual([
+      { hour, os: 'linux', n: 1 },
       { hour, os: 'mac', n: 1 },
       { hour, os: 'windows', n: 12 }
     ]);

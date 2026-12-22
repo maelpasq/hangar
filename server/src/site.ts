@@ -5,7 +5,7 @@
 // l'adresse IP ne sert qu'à la limite (20 visites par heure), comme pour les icônes et les bugs.
 //
 // Téléchargements depuis le site : chaque clic sur un bouton de téléchargement envoie
-// `POST /site/telechargement` (corps : `windows` ou `mac`) ; seul le nombre de l'heure augmente.
+// `POST /site/telechargement` (corps : `windows`, `mac` ou `linux`) ; seul le nombre de l'heure augmente.
 //
 // Téléchargements en tout : les compteurs que GitHub tient pour chaque fichier des releases, lus
 // par le Worker (gardés 10 minutes par le cache de Cloudflare). Ceux de GitHub = tout moins le site.
@@ -21,7 +21,7 @@ export const SITE_ORIGINS = ['https://hangar.pamalstudio.fr'];
 const PER_IP_PER_HOUR = 20;
 const DL_PER_IP_PER_HOUR = 10;
 export const HOUR = 3_600_000;
-export const SITE_OS = ['windows', 'mac'] as const;
+export const SITE_OS = ['windows', 'mac', 'linux'] as const;
 export const DAY = 86_400_000;
 const BOT = /bot|crawl|spider|slurp|preview|headless|lighthouse/i;
 const REPO = 'maelpasq/hangar';

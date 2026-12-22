@@ -387,7 +387,7 @@ export const siteVisits = sqliteTable('site_visits', {
 
 /**
  * Clics sur un bouton de téléchargement du site, par heure (`hour` : heures depuis 1970) et système
- * (`windows`, `mac`), sans rien d'autre (src/site.ts). L'heure suffit à retrouver la version alors proposée.
+ * (`windows`, `mac`, `linux`), sans rien d'autre (src/site.ts). L'heure suffit à retrouver la version alors proposée.
  */
 export const siteDownloads = sqliteTable(
   'site_downloads',
