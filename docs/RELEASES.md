@@ -17,7 +17,7 @@ Une version publiée part chez tous les utilisateurs : le bouton « Mettre à jo
    - puis des sections `#### Nouveautés`, `#### Améliorations`, `#### Corrections` (seulement celles qui ont du contenu), chacune en liste à puces : un point par changement visible, concret, du point de vue de l'utilisateur (ce qui change pour lui, où, sur quel système si ce n'est pas partout) ;
    - jamais de `###` dans l'entrée (il marque la version suivante), ni de détail interne (noms de fichiers, refactorisations, CI) sauf s'il a un effet visible.
 
-   Cette même entrée s'affiche **dans Hangar**, dans la fenêtre « Hangar a été mis à jour » au premier démarrage après la mise à jour (et via Paramètres > Général > Nouveautés), pour que chacun comprenne pourquoi il a mis à jour. Elle est lue dans ce fichier au build (`src/lib/util/release-notes.ts`, aucun réseau) : sans entrée, pas de fenêtre. Seuls l'accroche, les titres `####`, les puces et le gras `**...**` sont rendus. Pour une grosse mise à jour, une ligne `<!-- vitrine: social -->` sous l'accroche (invisible sur GitHub) ajoute en tête de la fenêtre une vitrine illustrée et animée (`social` : compte et amis, `src/lib/components/SocialArt.svelte` et `SocialPitch.svelte` ; `badges` : badges du profil, `BadgesArt.svelte` et `BadgesPitch.svelte` ; `epic` : prise en charge du nouveau launcher Epic Games, `EpicArt.svelte` et `EpicPitch.svelte` ; branchés dans `WhatsNew.svelte`). Vérifie le rendu avant de committer : `npm run dev:web`, Paramètres > Général > Nouveautés. Hangar Test montre en avance l'entrée de la prochaine version déjà écrite (au démarrage une fois, puis via Nouveautés), pour la valider avant de publier.
+   Cette même entrée s'affiche **dans Hangar**, dans la fenêtre « Hangar a été mis à jour » au premier démarrage après la mise à jour (et via Paramètres > Général > Nouveautés), pour que chacun comprenne pourquoi il a mis à jour. Elle est lue dans ce fichier au build (`src/lib/util/release-notes.ts`, aucun réseau) : sans entrée, pas de fenêtre. Seuls l'accroche, les titres `####`, les puces et le gras `**...**` sont rendus. Pour une grosse mise à jour, une ligne `<!-- vitrine: social -->` sous l'accroche (invisible sur GitHub) ajoute en tête de la fenêtre une vitrine illustrée et animée (`social` : compte et amis, `src/lib/components/SocialArt.svelte` et `SocialPitch.svelte` ; `badges` : badges du profil, `BadgesArt.svelte` et `BadgesPitch.svelte` ; `epic` : prise en charge du nouveau launcher Epic Games, `EpicArt.svelte` et `EpicPitch.svelte` ; `linux` : version Linux et mode manette complet, `LinuxArt.svelte` et `LinuxPitch.svelte` ; branchés dans `WhatsNew.svelte`). Vérifie le rendu avant de committer : `npm run dev:web`, Paramètres > Général > Nouveautés. Hangar Test montre en avance l'entrée de la prochaine version déjà écrite (au démarrage une fois, puis via Nouveautés), pour la valider avant de publier.
 
    Puis committer :
    ```bash
@@ -66,6 +66,22 @@ Si un build échoue : corrige, committe, puis publie un nouveau `patch`. Ne dép
 ## Historique
 
 Une entrée par version, la plus récente en haut. La description s'adresse aux utilisateurs.
+
+### 1.2.33 - 22 décembre 2026
+Hangar arrive sur Linux, dans une version entièrement refaite, et le mode manette devient complet : tout Hangar se pilote depuis le canapé.
+<!-- vitrine: linux -->
+
+#### Nouveautés
+- **Hangar sur Linux** : une AppImage pour CachyOS, Arch, Fedora, Debian 13, Ubuntu 24.04 ou plus récents. Télécharge-la, rends-la exécutable et lance-la : elle se met ensuite à jour depuis Hangar.
+- **Tes jeux Linux trouvés tout seuls** : Steam (Proton compris), Epic, GOG et Amazon par Heroic, Lutris, Bottles, itch, les raccourcis de tes jeux et tes dossiers locaux. Les launchers installés par paquet, Flatpak ou Snap sont reconnus.
+- **Jeux Windows sous Linux** : un jeu .exe ajouté à la main se lance par umu, Wine ou le Proton de Steam, selon ce qui est installé.
+- **Mode manette complet** (Windows, macOS et Linux) : accueil, bibliothèque, recherche, fiches des jeux, amis, profil, jeux web et paramètres, sans repasser par la fenêtre normale. Tu peux aussi y ajouter un jeu, ranger tes collections ou changer une jaquette.
+- **Clavier à l'écran et explorateur de fichiers** : en mode manette, écris et choisis un fichier ou un dossier sans clavier ni souris.
+- **Bouton Xbox sous Linux** : comme sous Windows, le bouton central de la manette ramène Hangar même depuis un jeu, une fois activé dans **Paramètres > Mode manette**.
+
+#### Améliorations
+- **Boutons du mode manette** : Start ouvre maintenant les options du jeu choisi (avant, il quittait), B revient en arrière et le bouton Xbox quitte. Une aide en bas de l'écran rappelle ce que fait chaque bouton.
+- **Affichage sur la télé** : le mode manette s'agrandit avec la taille de l'écran.
 
 ### 1.2.32 - 11 décembre 2026
 Epic Games a sorti un nouveau launcher : Hangar le prend en charge, sans rien changer pour toi.

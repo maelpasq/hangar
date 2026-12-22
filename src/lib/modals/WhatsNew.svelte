@@ -5,6 +5,8 @@
   import BadgesPitch from '../components/BadgesPitch.svelte';
   import EpicArt from '../components/EpicArt.svelte';
   import EpicPitch from '../components/EpicPitch.svelte';
+  import LinuxArt from '../components/LinuxArt.svelte';
+  import LinuxPitch from '../components/LinuxPitch.svelte';
   import Modal from '../components/Modal.svelte';
   import SocialArt from '../components/SocialArt.svelte';
   import SocialPitch from '../components/SocialPitch.svelte';
@@ -24,7 +26,8 @@
   const social = $derived(spotlight === 'social');
   const badges = $derived(spotlight === 'badges');
   const epic = $derived(spotlight === 'epic');
-  const rich = $derived(social || badges || epic);
+  const linux = $derived(spotlight === 'linux');
+  const rich = $derived(social || badges || epic || linux);
 
   function done() {
     if (!manual && library.state.lastVersion !== version) {
@@ -40,6 +43,11 @@
     else void cloud.login();
   }
 
+  function couch() {
+    done();
+    ui.big = true;
+  }
+
   function myProfile() {
     done();
     if (cloud.status.connected && friends.me) ui.profile(friends.me);
@@ -48,7 +56,7 @@
 </script>
 
 {#snippet art()}
-  {#if badges}<BadgesArt />{:else if epic}<EpicArt />{:else}<SocialArt />{/if}
+  {#if badges}<BadgesArt />{:else if epic}<EpicArt />{:else if linux}<LinuxArt />{:else}<SocialArt />{/if}
 {/snippet}
 
 {#snippet text(text: string)}
@@ -63,7 +71,7 @@
   hero={rich ? art : undefined}
 >
   {#if rich}
-    {#if badges}<BadgesPitch />{:else if epic}<EpicPitch />{:else}<SocialPitch />{/if}
+    {#if badges}<BadgesPitch />{:else if epic}<EpicPitch />{:else if linux}<LinuxPitch />{:else}<SocialPitch />{/if}
     <p class="all">Toutes les nouveautés</p>
   {/if}
   {#each notes as r (r.version)}
@@ -89,6 +97,9 @@
       <button class="btn primary autofocus" onclick={join}>
         {cloud.status.connected ? 'Voir mes amis' : 'Créer mon compte'}
       </button>
+    {:else if linux && !ui.big}
+      <button class="btn" onclick={couch}>Essayer le mode manette</button>
+      <button class="btn primary autofocus" onclick={done}>{updated ? "C'est parti" : 'Fermer'}</button>
     {:else}
       <button class="btn primary autofocus" onclick={done}>{updated ? "C'est parti" : 'Fermer'}</button>
     {/if}
