@@ -449,6 +449,13 @@
     try { navigator.sendBeacon('https://hangar-api.pamalstudio.fr/site/telechargement', os); } catch {}
   });
 
+  // Un correctif a le tag « v1.2.33+1 » et s'affiche « 1.2.33.1 », comme dans Hangar.
+  function showVersion(tag) {
+    const version = tag.replace(/^v/, '').replace('+', '.');
+    document.querySelector('.ver').textContent = `Version ${version}`;
+    document.querySelector('.tag').textContent = `v${version} · `;
+  }
+
   // Le nom du .dmg contient le numéro de version : on les lit dans la dernière release.
   fetch(`https://api.github.com/repos/${REPO}/releases/latest`)
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
@@ -457,13 +464,15 @@
       if (dmg) mac = dmg.browser_download_url;
       const appImage = rel.assets.find((a) => a.name.endsWith('.AppImage'));
       if (appImage) linux = appImage.browser_download_url;
-      // Un correctif a le tag « v1.2.33+1 » et s'affiche « 1.2.33.1 », comme dans Hangar.
-      const version = rel.tag_name.replace(/^v/, '').replace('+', '.');
-      document.querySelector('.ver').textContent = `Version ${version}`;
-      document.querySelector('.tag').textContent = `v${version} · `;
+      showVersion(rel.tag_name);
       setButtons();
     })
-    .catch(() => {}); // hors ligne ou quota de l'API atteint : les liens vers la page des releases suffisent
+    // Quota de l'API atteint (60 lectures par heure et par connexion) : le numéro vient du dépôt,
+    // sans quota, et les liens vers la page des releases suffisent. Hors ligne : rien.
+    .catch(() => fetch(`https://raw.githubusercontent.com/${REPO}/main/package.json`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((pkg) => showVersion(pkg.version))
+      .catch(() => {}));
 
   document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
     const label = b.querySelector('span');
