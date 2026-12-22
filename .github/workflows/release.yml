@@ -26,13 +26,6 @@ jobs:
           shared-key: release
           workspaces: src-tauri -> target
           save-if: false
-      # Linux : bibliothèques de Tauri (WebKitGTK, zone de notification), D-Bus (coffre des comptes)
-      # et GStreamer (son des jeux web, copié dans l'AppImage).
-      - name: Linux, dépendances
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev libdbus-1-dev patchelf gstreamer1.0-plugins-base gstreamer1.0-plugins-good
       - run: npm ci --ignore-scripts
       - run: npm run check
       - run: npm run test
@@ -78,6 +71,13 @@ jobs:
             src-tauri -> target
             installer -> target
           save-if: false
+      # Linux : bibliothèques de Tauri (WebKitGTK, zone de notification), D-Bus (coffre des comptes)
+      # et GStreamer (son des jeux web, copié dans l'AppImage).
+      - name: Linux, dépendances
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev libdbus-1-dev patchelf gstreamer1.0-plugins-base gstreamer1.0-plugins-good
       # Sans scripts d'installation : aucune dépendance npm n'en a besoin, et c'est la porte
       # d'entrée habituelle d'un paquet piégé.
       - run: npm ci --ignore-scripts

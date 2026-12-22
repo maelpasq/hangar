@@ -303,6 +303,10 @@ Première version publique de Hangar 2 : interface Svelte fidèle à la maquette
 
 Une entrée par correctif (4e chiffre), le plus récent en haut, écrite avant `npm run correctif`. Ce n'est pas une patch note : la release du correctif reprend toutes les entrées de sa version de base, et Hangar les montre (celles plus récentes que la version installée) dans une fenêtre avant d'installer. Une puce par correction, courte, pour les utilisateurs.
 
+### 1.2.33.1 - 22 décembre 2026
+
+- Linux : l'AppImage est disponible au téléchargement (elle manquait dans la 1.2.33). Rien ne change sous Windows et macOS.
+
 ### 1.2.32.5 - 22 décembre 2026
 
 - Epic Games (nouveau launcher) : un jeu déjà mis à jour, comme Fortnite, ne reste plus affiché dans « Mises à jour ».
