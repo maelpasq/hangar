@@ -156,7 +156,8 @@ pub fn notify(app_id: &str, title: &str, body: &str) {
                 .args(["-e", &format!("display notification \"{}\" with title \"{}\"", q(body), q(title))])
                 .output()
         } else {
-            std::process::Command::new("notify-send").args(["--app-name=Hangar", "--", title, body]).output()
+            let mut c = std::process::Command::new("notify-send");
+            crate::linux::clean_env(&mut c).args(["--app-name=Hangar", "--icon=applications-games", "--", title, body]).output()
         };
         if let Err(e) = res {
             log::warn!("notification impossible : {e}");

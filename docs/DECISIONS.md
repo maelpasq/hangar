@@ -518,3 +518,16 @@ Demande de l'utilisateur : un vrai affichage « Big Picture », sans avoir à en
 - Explorateur de fichiers maison (`src-tauri/src/browse.rs`), car celui du système ne se pilote pas à la manette. Il ne liste que des noms (dossiers, et fichiers du type demandé). Compromis : `browse_pick` autorise un chemin choisi dans l'interface sans passer par la fenêtre du système ; il vérifie qu'il existe et qu'il est du bon type avant de l'ajouter à la liste autorisée.
 - Agrandissement par le zoom natif de la webview, remis à 1 en quittant. Pas de touche « Coller » au clavier à l'écran : la webview demanderait une autorisation, à la souris.
 - Limite : les pages de connexion (navigateur, GOG, Epic), les launchers et les fenêtres des jeux web ne se pilotent pas avec la manette.
+
+## Version Linux refaite (22 déc. 2026)
+
+Remplace « Version Linux en pause » et « Version Linux : plus construite » : l'écran de blocage est retiré, le CI et la release reconstruisent l'AppImage.
+
+- **Launchers** : Epic, GOG et Amazon n'existent pas sous Linux, leurs jeux viennent de Heroic (fichiers JSON) et gardent leur identifiant (`epic:`, `gog:`), donc temps de jeu et favoris suivent d'un système à l'autre. Lutris (`pga.db`), itch (`butler.db`) et Bottles (`library.yml`) sont lus sur le disque, rangés dans « Local ». Paquets, Flatpak et Snap reconnus.
+- **Lancement** (`linux.rs`) : les variables de l'AppImage (`LD_LIBRARY_PATH`, `GTK_*`...) sont retirées de chaque programme lancé, sinon Steam et les jeux chargent les bibliothèques de Hangar. Un `.exe` passe par umu, sinon Wine, sinon le Proton de Steam. Bit exécutable manquant : ajouté.
+- **Suivi** : `/proc` (chemin, ligne de commande Wine) et variables d'environnement `HANGAR_GAME`, `SteamAppId`, `HEROIC_APP_NAME`, plus le processus `lutris-wrapper`. Arrêter : SIGTERM, puis SIGKILL après 4 s.
+- **Animations** (`src/lib/util/calm.ts`) : WebKitGTK recompose toute la fenêtre à chaque image d'une animation. La pastille rouge des Paramètres suffisait à occuper 5 cœurs sans carte graphique. Sous Linux, les animations décoratives sans fin s'arrêtent quand la fenêtre n'a pas le focus ou après 5 s sans geste (550 % puis 0,5 % de CPU au repos) ; la manette est lue 4 fois par seconde hors focus.
+- **Bouton Xbox** : lu dans `/dev/input` (evdev), sans droits en plus avec une session normale.
+- **Sans zone de notification** (GNOME sans extension) : fermer réduit la fenêtre au lieu de la cacher.
+- **AppImage** : construite sur Ubuntu 24.04 (l'image 22.04 de GitHub disparaît en avril 2027), donc glibc 2.39 au minimum : ni Debian 12 ni Ubuntu 22.04. `libwayland-*` non embarquées, GStreamer embarqué pour le son des jeux web (106 Mo au lieu de 94).
+- **Limites** : sous Wayland, une app ne peut pas passer la fenêtre d'un autre programme au premier plan ni enregistrer un raccourci global hors XWayland.

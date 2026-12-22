@@ -102,6 +102,13 @@ pub fn hide_main(app: &AppHandle) {
     let Some(w) = main_window(app) else { return };
     leave_fullscreen(&w);
     crate::guide::forget();
+    // GNOME sans extension : pas de zone de notification, une fenêtre cachée serait introuvable.
+    #[cfg(target_os = "linux")]
+    if !crate::linux::has_tray() {
+        let _ = w.minimize();
+        let _ = app.emit_to("main", "main://hidden", ());
+        return;
+    }
     let _ = w.hide();
     let _ = app.emit_to("main", "main://hidden", ());
 }

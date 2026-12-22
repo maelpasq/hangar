@@ -104,7 +104,7 @@ pub fn steam_downloading() -> Vec<u32> {
 fn steam_written() -> Option<(u32, u64)> {
     use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
     let mut sys = System::new();
-    sys.refresh_processes_specifics(ProcessesToUpdate::All, true, ProcessRefreshKind::nothing().with_disk_usage());
+    sys.refresh_processes_specifics(ProcessesToUpdate::All, true, ProcessRefreshKind::nothing().with_disk_usage().without_tasks());
     let names = ["steam.exe", "steam", "steam_osx"];
     sys.processes()
         .values()

@@ -3,7 +3,13 @@
   "bundle": {
     "targets": [
       "appimage"
-    ]
+    ],
+    "category": "Game",
+    "linux": {
+      "appimage": {
+        "bundleMediaFramework": true
+      }
+    }
   },
   "app": {
     "windows": [

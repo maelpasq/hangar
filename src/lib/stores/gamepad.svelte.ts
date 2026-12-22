@@ -2,12 +2,16 @@
 // Le dernier écouteur abonné reçoit les actions (le mode manette passe devant l'app).
 
 import { pressed, REPEATS, rightStick, type PadAction } from '../util/pad';
+import { stir } from '../util/calm';
+import { isLinux } from '../util/platform';
 import { busy } from './busy.svelte';
 
 export type { PadAction };
 
 const REPEAT_DELAY = 380;
 const REPEAT_EVERY = 110;
+/** Linux, fenêtre sans le focus (un jeu devant) : la manette n'est relue que quatre fois par seconde. */
+const BACKGROUND_EVERY = 250;
 
 class Pad {
   connected = $state(false);
@@ -15,6 +19,7 @@ class Pad {
   /** Action enfoncée -> prochaine répétition (ms). */
   private held = new Map<PadAction, number>();
   private raf = 0;
+  private slow: ReturnType<typeof setTimeout> | undefined;
   /** Start ignoré jusqu'à son relâchement (ms limite) : le bouton Xbox qui vient de ramener Hangar. */
   private skipStart = 0;
   /** Stick droit poussé : appelé à chaque image avec sa position (-1 à 1) et la durée écoulée (ms). */
@@ -26,7 +31,7 @@ class Pad {
   start(): () => void {
     const update = () => {
       this.connected = [...(navigator.getGamepads?.() ?? [])].some((p) => p?.connected);
-      if (this.connected && !this.raf) this.raf = requestAnimationFrame(this.poll);
+      if (this.connected && !this.raf && !this.slow) this.raf = requestAnimationFrame(this.poll);
     };
     addEventListener('gamepadconnected', update);
     addEventListener('gamepaddisconnected', update);
@@ -35,6 +40,8 @@ class Pad {
       removeEventListener('gamepadconnected', update);
       removeEventListener('gamepaddisconnected', update);
       cancelAnimationFrame(this.raf);
+      clearTimeout(this.slow);
+      this.slow = undefined;
       this.raf = 0;
     };
   }
@@ -66,7 +73,10 @@ class Pad {
     if (!focused) now.clear();
     const dt = Math.min(50, t - this.last);
     this.last = t;
-    if (focused && (stick[0] || stick[1])) this.onStick?.(stick[0], stick[1], dt);
+    if (focused && (stick[0] || stick[1])) {
+      stir();
+      this.onStick?.(stick[0], stick[1], dt);
+    }
     if (this.skipStart) {
       if (t > this.skipStart || (focused && !now.has('start') && !now.has('guide'))) this.skipStart = 0;
       else {
@@ -86,12 +96,17 @@ class Pad {
       }
     }
     this.connected = any;
-    this.raf = any ? requestAnimationFrame(this.poll) : 0;
+    this.raf = 0;
+    this.slow = undefined;
+    if (!any) return;
+    if (isLinux && !document.hasFocus()) this.slow = setTimeout(() => this.poll(performance.now()), BACKGROUND_EVERY);
+    else this.raf = requestAnimationFrame(this.poll);
   };
 
   private emit(a: PadAction): void {
     // Un bouton de manette est un geste : ce qu'il déclenche peut afficher un chargement.
     busy.gesture(null);
+    stir();
     this.listeners.at(-1)?.(a);
   }
 }

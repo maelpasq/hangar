@@ -690,8 +690,9 @@ fn extract_icon_png(path: &str) -> Option<Vec<u8>> {
 }
 
 #[cfg(not(windows))]
-fn extract_icon_png(_path: &str) -> Option<Vec<u8>> {
-    None
+fn extract_icon_png(path: &str) -> Option<Vec<u8>> {
+    let exe = path.to_lowercase().ends_with(".exe");
+    exe.then(|| crate::peicon::extract(Path::new(path))).flatten()
 }
 
 /// BGRA prémultiplié (GDI) vers RGBA. Sans canal alpha, l'image devient opaque.

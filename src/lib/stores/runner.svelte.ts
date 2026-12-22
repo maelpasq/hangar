@@ -184,7 +184,7 @@ class Runner {
 
   /** Reprend le suivi des téléchargements Steam en cours (Hangar relancé, ou lancés depuis Steam). */
   async resumeDownloads(): Promise<void> {
-    if (isLinux || isMac) return;
+    if (isMac) return;
     for (const id of await api.steamDownloads().catch(() => [])) {
       const g = library.get(id);
       if (g) this.follow(id, g.notInstalled ? 'install' : 'update');

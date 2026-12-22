@@ -4,11 +4,14 @@
 //! Fermer le mode manette ouvert ainsi rend la main à l'app d'avant : Hangar retourne là où il
 //! était (caché, réduit ou derrière), sans rester en fenêtre par-dessus.
 //!
-//! Windows seulement : `XInputGetStateEx` (ordinal 100 de xinput1_4.dll), seule façon de lire
-//! le bouton Guide, que `XInputGetState` masque. Ailleurs, rien (l'API Gamepad de la fenêtre).
+//! Windows : `XInputGetStateEx` (ordinal 100 de xinput1_4.dll), seule façon de lire
+//! le bouton Guide, que `XInputGetState` masque. Linux : événements du noyau (`/dev/input/event*`),
+//! lisibles par l'utilisateur pour les manettes. macOS : rien (l'API Gamepad de la fenêtre).
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
+#[cfg(any(windows, target_os = "linux"))]
+use tauri::Emitter;
 use tauri::{AppHandle, Manager};
 
 /// Réglage « Mode manette » : le bouton ramène Hangar (désactivé par défaut).
@@ -16,7 +19,7 @@ static ENABLED: AtomicBool = AtomicBool::new(false);
 
 /// Où était Hangar avant que le bouton le ramène devant.
 #[derive(Clone, Copy, Debug, PartialEq)]
-#[cfg_attr(not(windows), allow(dead_code))]
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 enum Before {
     Hidden,
     Minimized,
@@ -66,20 +69,20 @@ pub fn game_bar_on_button() -> bool {
     false
 }
 
-/// Lance la lecture du bouton dans son propre fil (Windows).
+/// Lance la lecture du bouton dans son propre fil (Windows, Linux).
 pub fn start(app: AppHandle) {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     std::thread::Builder::new()
         .name("bouton-xbox".into())
-        .spawn(move || win::run(app))
+        .spawn(move || pads::run(app))
         .map(|_| ())
         .unwrap_or_else(|e| log::warn!("bouton Xbox : fil non lancé : {e}"));
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     let _ = app;
 }
 
 /// État de la fenêtre avant que le bouton la ramène devant.
-#[cfg_attr(not(windows), allow(dead_code))]
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 fn before_state(visible: bool, minimized: bool) -> Before {
     if !visible {
         Before::Hidden
@@ -91,15 +94,78 @@ fn before_state(visible: bool, minimized: bool) -> Before {
 }
 
 /// Bouton Guide enfoncé maintenant alors qu'il ne l'était pas avant.
+#[cfg_attr(not(windows), allow(dead_code))]
 fn pressed_now(prev: bool, now: bool) -> bool {
     now && !prev
 }
 
-#[cfg(windows)]
-mod win {
+/// Linux : un fil par manette, endormi dans la lecture de ses événements (aucun réveil inutile).
+#[cfg(target_os = "linux")]
+mod pads {
+    use std::collections::HashSet;
+    use std::io::Read;
+    use std::path::{Path, PathBuf};
     use std::sync::atomic::Ordering;
+    use std::sync::{Arc, Mutex};
+    use std::time::Duration;
+    use tauri::AppHandle;
+
+    /// Recherche des manettes branchées, seulement quand le mode manette est activé.
+    const SCAN: Duration = Duration::from_secs(4);
+    /// `struct input_event` (64 bits) : date (16 octets), type, code, valeur.
+    const EVENT: usize = 24;
+    const EV_KEY: u16 = 1;
+    /// Bouton central : Xbox, PS, Home.
+    const BTN_MODE: u16 = 0x13c;
+
+    pub fn is_guide_press(e: &[u8; EVENT]) -> bool {
+        let half = |i: usize| u16::from_ne_bytes([e[i], e[i + 1]]);
+        half(16) == EV_KEY && half(18) == BTN_MODE && e[20] == 1
+    }
+
+    pub fn run(app: AppHandle) {
+        let open: Arc<Mutex<HashSet<PathBuf>>> = Arc::default();
+        loop {
+            if super::ENABLED.load(Ordering::Relaxed) {
+                let found = std::fs::read_to_string("/proc/bus/input/devices").unwrap_or_default();
+                for dev in crate::linux::pads(&found) {
+                    if open.lock().unwrap_or_else(|p| p.into_inner()).insert(dev.clone()) {
+                        let (app, open) = (app.clone(), open.clone());
+                        std::thread::spawn(move || {
+                            listen(&app, &dev);
+                            // Débranchée : le même fichier pourra resservir.
+                            open.lock().unwrap_or_else(|p| p.into_inner()).remove(&dev);
+                        });
+                    }
+                }
+            }
+            std::thread::sleep(SCAN);
+        }
+    }
+
+    fn listen(app: &AppHandle, dev: &Path) {
+        let mut f = match std::fs::File::open(dev) {
+            Ok(f) => f,
+            Err(e) => {
+                log::info!("bouton Xbox : {} illisible ({e})", dev.display());
+                // Pas d'accès : nouvel essai bien plus tard, pas toutes les 4 s.
+                std::thread::sleep(Duration::from_secs(300));
+                return;
+            }
+        };
+        let mut e = [0u8; EVENT];
+        while f.read_exact(&mut e).is_ok() {
+            if is_guide_press(&e) {
+                super::on_guide(app);
+            }
+        }
+    }
+}
+
+#[cfg(windows)]
+mod pads {
     use std::time::{Duration, Instant};
-    use tauri::{AppHandle, Emitter, Manager};
+    use tauri::AppHandle;
     use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
 
     const GUIDE: u16 = 0x0400;
@@ -160,38 +226,39 @@ mod win {
                 connected[s] = ok;
                 let now = ok && st.buttons & GUIDE != 0;
                 if super::pressed_now(held[s], now) {
-                    on_guide(&app);
+                    super::on_guide(&app);
                 }
                 held[s] = now;
             }
             std::thread::sleep(if connected.contains(&true) { TICK } else { SCAN });
         }
     }
+}
 
-    fn on_guide(app: &AppHandle) {
-        if !super::ENABLED.load(Ordering::Relaxed) {
-            return;
-        }
-        let Some(w) = app.get_webview_window("main") else { return };
-        let visible = w.is_visible().unwrap_or(false);
-        let minimized = w.is_minimized().unwrap_or(false);
-        let focused = w.is_focused().unwrap_or(false);
-        if visible && focused && !minimized {
-            return; // la fenêtre lit le bouton elle-même
-        }
-        // Mode manette déjà affiché mais sans le focus parce que la Game Bar, ouverte par le
-        // même bouton, l'a pris : le bouton le ferme, comme si Hangar avait le focus.
-        if visible && !minimized && w.is_fullscreen().unwrap_or(false) && super::game_bar_on_button() {
-            let _ = app.emit_to("main", "pad://guide", "close");
-            return;
-        }
-        let before = super::before_state(visible, minimized);
-        if let Ok(mut b) = super::BEFORE.lock() {
-            *b = Some(before);
-        }
-        crate::desktop::show_main(app);
-        let _ = app.emit_to("main", "pad://guide", "open");
+#[cfg(any(windows, target_os = "linux"))]
+fn on_guide(app: &AppHandle) {
+    if !ENABLED.load(Ordering::Relaxed) {
+        return;
     }
+    let Some(w) = app.get_webview_window("main") else { return };
+    let visible = w.is_visible().unwrap_or(false);
+    let minimized = w.is_minimized().unwrap_or(false);
+    let focused = w.is_focused().unwrap_or(false);
+    if visible && focused && !minimized {
+        return; // la fenêtre lit le bouton elle-même
+    }
+    // Mode manette déjà affiché mais sans le focus parce que la Game Bar, ouverte par le
+    // même bouton, l'a pris : le bouton le ferme, comme si Hangar avait le focus.
+    if visible && !minimized && w.is_fullscreen().unwrap_or(false) && game_bar_on_button() {
+        let _ = app.emit_to("main", "pad://guide", "close");
+        return;
+    }
+    let before = before_state(visible, minimized);
+    if let Ok(mut b) = BEFORE.lock() {
+        *b = Some(before);
+    }
+    crate::desktop::show_main(app);
+    let _ = app.emit_to("main", "pad://guide", "open");
 }
 
 #[cfg(test)]
@@ -212,5 +279,20 @@ mod tests {
         assert!(!pressed_now(true, true));
         assert!(!pressed_now(true, false));
         assert!(!pressed_now(false, false));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn evenement_du_bouton_central() {
+        let ev = |kind: u16, code: u16, value: i32| {
+            let mut e = [0u8; 24];
+            e[16..18].copy_from_slice(&kind.to_ne_bytes());
+            e[18..20].copy_from_slice(&code.to_ne_bytes());
+            e[20..].copy_from_slice(&value.to_ne_bytes());
+            super::pads::is_guide_press(&e)
+        };
+        assert!(ev(1, 0x13c, 1));
+        assert!(!ev(1, 0x13c, 0), "relâché");
+        assert!(!ev(1, 0x130, 1), "bouton A");
     }
 }

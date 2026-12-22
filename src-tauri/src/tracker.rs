@@ -6,18 +6,21 @@
 //! guetté 2 min sans bruit : s'il revient (relancé par lui-même après une mise à jour,
 //! comme Lunar Client), il est de nouveau « en cours » et une nouvelle session commence.
 
+use crate::linux::Proc;
 use crate::model::{Game, Session};
 use serde::Serialize;
 use std::path::Path;
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+#[cfg(not(target_os = "linux"))]
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
 use tauri::{AppHandle, Emitter};
 
 const SEARCH_EVERY: Duration = Duration::from_secs(2);
 const FOLLOW_EVERY: Duration = Duration::from_secs(5);
-const SEARCH_MAX: Duration = Duration::from_secs(90);
+/// Linux : le premier lancement avec Proton prépare son préfixe et ses shaders, parfois longtemps.
+const SEARCH_MAX: Duration = Duration::from_secs(if cfg!(target_os = "linux") { 300 } else { 90 });
 /// Après la fin d'un jeu : durée pendant laquelle on guette sa relance (mise à jour, redémarrage).
 const RELAUNCH_WATCH: Duration = Duration::from_secs(120);
 /// Aucun passage depuis plus longtemps : le PC était en veille, la session s'arrête là.
@@ -36,7 +39,21 @@ const LAUNCHER_PROCESSES: &[&str] = &[
     // macOS
     "steam_osx", "steam helper", "epicgameslauncher", "epicwebhelper", "battle.net", "riotclientservices",
     "riot client", "gog galaxy",
+    // Linux
+    "steam", "steamwebhelper", "steam.sh", "heroic", "lutris", "bottles", "itch", "gameoverlayui",
 ];
+
+/// Linux : programmes qui héritent de l'environnement d'un jeu sans être le jeu. Le serveur de
+/// Wine et ses services lui survivent un moment ; un navigateur ouvert depuis le jeu reste ouvert.
+const LINUX_HELPERS: &[&str] = &[
+    "wineserver", "wineserver64", "services.exe", "winedevice.exe", "plugplay.exe", "svchost.exe", "rpcss.exe",
+    "explorer.exe", "tabtip.exe", "conhost.exe", "xalia.exe", "firefox", "chrome", "chromium", "brave", "vivaldi-bin",
+    "opera", "msedge", "zen", "librewolf", "gio", "xdg-open", "dbus-daemon", "dbus-launch", "gpg-agent",
+];
+
+/// Programmes qui en lancent un autre donné en argument : le jeu est dans leurs arguments.
+const INTERPRETERS: &[&str] =
+    &["sh", "bash", "python", "python3", "mono", "java", "wine", "wine64", "box64", "fex", "love", "wine-preloader", "wine64-preloader"];
 
 pub fn is_launcher_process(name: &str) -> bool {
     let n = name.to_lowercase();
@@ -56,6 +73,10 @@ pub struct Spec {
     names: Vec<String>,
     /// Exe à ignorer (minuscules) : les launchers lancés par ce jeu.
     ignore_exes: Vec<String>,
+    /// Linux : variables d'environnement (`SteamAppId=620`) que portent les processus du jeu.
+    tags: Vec<String>,
+    /// Linux : titre du processus que Lutris garde ouvert pendant la partie.
+    title: Option<String>,
 }
 
 /// Chemin comparable : minuscules, séparateurs `\` (les chemins macOS en `/` aussi).
@@ -91,6 +112,16 @@ impl Spec {
         if g.launch.kind == "exe" && matches!(g.store.as_str(), "riot" | "gog" | "battlenet" | "rockstar") {
             s.ignore_exes.push(norm_path(&g.launch.target));
         }
+        if cfg!(target_os = "linux") {
+            s.tags.push(format!("{}={}", crate::linux::GAME_TAG, g.id));
+            if let Some(id) = g.steam_app_id.filter(|_| g.store == "steam") {
+                s.tags.extend([format!("SteamAppId={id}"), format!("SteamGameId={id}")]);
+            }
+            let link = url::Url::parse(&g.launch.target).ok().filter(|u| u.scheme() == "heroic");
+            let app = link.and_then(|u| u.query_pairs().find(|(k, _)| k == "appName").map(|(_, v)| v.into_owned()));
+            s.tags.extend(app.map(|a| format!("HEROIC_APP_NAME={a}")));
+            s.title = g.launch.target.starts_with("lutris:").then(|| format!("lutris-wrapper: {}", g.name));
+        }
         s
     }
 
@@ -110,6 +141,42 @@ impl Spec {
             }
         }
         self.names.contains(&name)
+    }
+
+    /// Comme `matches`, avec ce que Linux dit en plus : variables du jeu, ligne de commande (sous
+    /// Wine ou Proton, l'exe du processus est celui de Wine), nom coupé à 15 caractères.
+    pub fn owns(&self, p: &Proc) -> bool {
+        if !cfg!(target_os = "linux") {
+            return self.matches(&p.name, p.exe.as_deref());
+        }
+        let name = p.name.to_lowercase();
+        if LINUX_HELPERS.contains(&name.as_str()) || is_launcher_process(&name) {
+            return false;
+        }
+        if self.tags.iter().any(|t| p.tags.contains(t)) || self.matches(&p.name, p.exe.as_deref()) {
+            return true;
+        }
+        let Some(first) = p.cmd.first() else { return false };
+        if let Some(t) = &self.title {
+            // Sans le module setproctitle : « python3 .../lutris-wrapper <nom> ... ».
+            let name = t.trim_start_matches("lutris-wrapper: ");
+            if first == t || p.cmd.windows(2).take(2).any(|w| w[0].ends_with("/lutris-wrapper") && w[1] == name) {
+                return true;
+            }
+        }
+        // « Z:\\home\\...\\Jeu.exe » sous Wine, chemin Unix sinon.
+        let path = |a: &str| {
+            let a = norm_path(a);
+            a.strip_prefix("z:").map(String::from).unwrap_or(a)
+        };
+        let base = |a: &str| a.rsplit(['/', '\\']).next().unwrap_or_default().to_lowercase();
+        let bin = base(first);
+        // Nom coupé par le noyau : la ligne de commande donne le nom entier.
+        if self.names.contains(&bin) || (name.len() >= 15 && self.names.iter().any(|n| n.starts_with(&name))) {
+            return true;
+        }
+        let args = if INTERPRETERS.contains(&bin.as_str()) { p.cmd.len() } else { 1 };
+        p.cmd.iter().take(args).any(|a| self.dirs.iter().any(|d| path(a).starts_with(d.as_str())))
     }
 }
 
@@ -170,12 +237,24 @@ pub struct Tracker {
     wake: Mutex<Sender<()>>,
 }
 
-struct Proc {
-    pid: u32,
-    name: String,
-    exe: Option<String>,
+/// Linux : `/proc` lu directement, sans rien garder en mémoire entre deux passages.
+#[cfg(target_os = "linux")]
+#[derive(Default)]
+struct System;
+
+#[cfg(target_os = "linux")]
+impl System {
+    fn new() -> Self {
+        System
+    }
 }
 
+#[cfg(target_os = "linux")]
+fn refresh(_: &mut System) -> Vec<Proc> {
+    crate::linux::procs()
+}
+
+#[cfg(not(target_os = "linux"))]
 fn refresh(sys: &mut System) -> Vec<Proc> {
     sys.refresh_processes_specifics(
         ProcessesToUpdate::All,
@@ -188,6 +267,7 @@ fn refresh(sys: &mut System) -> Vec<Proc> {
             pid: pid.as_u32(),
             name: p.name().to_string_lossy().into_owned(),
             exe: p.exe().map(|e| e.to_string_lossy().into_owned()),
+            ..Default::default()
         })
         .collect()
 }
@@ -240,7 +320,7 @@ impl Tracker {
                         list.retain_mut(|e| {
                             let pids: Vec<u32> = procs
                                 .iter()
-                                .filter(|p| e.spec.matches(&p.name, p.exe.as_deref()))
+                                .filter(|p| e.spec.owns(p))
                                 .map(|p| p.pid)
                                 .collect();
                             match &mut e.phase {
@@ -291,7 +371,7 @@ impl Tracker {
                             let w = &watching[i];
                             let pids: Vec<u32> = procs
                                 .iter()
-                                .filter(|p| w.spec.matches(&p.name, p.exe.as_deref()))
+                                .filter(|p| w.spec.owns(p))
                                 .map(|p| p.pid)
                                 .collect();
                             let expired = matches!(w.phase, Phase::Searching { since } if since.elapsed() > RELAUNCH_WATCH);
@@ -363,6 +443,9 @@ impl Tracker {
                 Phase::Searching { .. } => return Err("Le jeu n'a pas encore démarré.".into()),
             }
         };
+        #[cfg(target_os = "linux")]
+        return Ok(crate::linux::focus(&pids));
+        #[cfg(not(target_os = "linux"))]
         Ok(crate::veil::bring_front(&pids))
     }
 
@@ -381,24 +464,37 @@ impl Tracker {
                 request_close(*pid);
             }
             std::thread::sleep(Duration::from_secs(4));
-            let mut sys = System::new();
-            sys.refresh_processes_specifics(
-                ProcessesToUpdate::All,
-                true,
-                ProcessRefreshKind::nothing().with_exe(UpdateKind::OnlyIfNotSet),
-            );
-            for pid in pids {
-                if let Some(p) = sys.process(Pid::from_u32(pid)) {
-                    // Vérifie que le pid n'a pas été réutilisé par un autre programme.
-                    let exe = p.exe().map(|e| e.to_string_lossy().into_owned());
-                    if spec.matches(&p.name().to_string_lossy(), exe.as_deref()) {
-                        log::info!("arrêt forcé du pid {pid}");
-                        p.kill();
-                    }
-                }
+            // Linux : aussi les processus apparus entre-temps ; la lecture neuve écarte un pid réutilisé.
+            #[cfg(target_os = "linux")]
+            for p in crate::linux::procs().iter().filter(|p| spec.owns(p)) {
+                log::info!("arrêt forcé du pid {}", p.pid);
+                signal(p.pid, "-KILL");
             }
+            #[cfg(not(target_os = "linux"))]
+            force_stop(pids, &spec);
         });
         Ok(())
+    }
+}
+
+/// Arrête les processus du jeu qui n'ont pas répondu à la demande de fermeture.
+#[cfg(not(target_os = "linux"))]
+fn force_stop(pids: Vec<u32>, spec: &Spec) {
+    let mut sys = System::new();
+    sys.refresh_processes_specifics(
+        ProcessesToUpdate::All,
+        true,
+        ProcessRefreshKind::nothing().with_exe(UpdateKind::OnlyIfNotSet),
+    );
+    for pid in pids {
+        if let Some(p) = sys.process(Pid::from_u32(pid)) {
+            // Vérifie que le pid n'a pas été réutilisé par un autre programme.
+            let exe = p.exe().map(|e| e.to_string_lossy().into_owned());
+            if spec.matches(&p.name().to_string_lossy(), exe.as_deref()) {
+                log::info!("arrêt forcé du pid {pid}");
+                p.kill();
+            }
+        }
     }
 }
 
@@ -415,7 +511,12 @@ fn request_close(pid: u32) {
 /// Demande la fermeture d'un processus (SIGTERM, le jeu peut sauvegarder).
 #[cfg(not(windows))]
 fn request_close(pid: u32) {
-    let _ = std::process::Command::new("/bin/kill").arg(pid.to_string()).output();
+    signal(pid, "-TERM");
+}
+
+#[cfg(not(windows))]
+fn signal(pid: u32, sig: &str) {
+    let _ = std::process::Command::new("/bin/kill").args([sig, &pid.to_string()]).output();
 }
 
 #[cfg(test)]
@@ -484,5 +585,38 @@ mod tests {
             let voisin = Path::new(exe).with_file_name("autre.exe").to_string_lossy().into_owned();
             assert!(!s.matches("autre.exe", Some(&voisin)), "{exe} : un autre programme du même dossier");
         }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn processus_d_un_jeu_sous_linux() {
+        use crate::model::{exe, uri};
+        let p = |name: &str, exe: &str, cmd: &[&str], tags: &[&str]| Proc {
+            pid: 1,
+            name: name.into(),
+            exe: Some(exe.into()),
+            cmd: cmd.iter().map(|c| c.to_string()).collect(),
+            tags: tags.iter().map(|t| t.to_string()).collect(),
+        };
+        let mut steam = Game::new("steam:620".into(), "Portal 2".into(), "steam", uri("steam://rungameid/620"));
+        steam.steam_app_id = Some(620);
+        steam.install_dir = Some("/home/u/.local/share/Steam/steamapps/common/Portal 2".into());
+        let s = Spec::from_game(&steam);
+        let wine = "/home/u/.local/share/Steam/steamapps/common/Proton/files/bin/wine64-preloader";
+        assert!(s.owns(&p("portal2.exe", wine, &[r"Z:\home\u\.local\share\Steam\steamapps\common\Portal 2\portal2.exe"], &[])), "Proton");
+        assert!(s.owns(&p("reaper", "/x/reaper", &["reaper", "SteamLaunch", "AppId=620"], &["SteamAppId=620"])));
+        assert!(!s.owns(&p("wineserver", "/x/wineserver", &["wineserver"], &["SteamAppId=620"])), "survit au jeu");
+        assert!(!s.owns(&p("firefox", "/usr/lib/firefox", &["firefox"], &["SteamAppId=620"])), "ouvert depuis le jeu");
+        assert!(!s.owns(&p("jeu", "/x/jeu", &["jeu"], &["SteamAppId=6200"])));
+        assert!(!s.owns(&p("vim", "/usr/bin/vim", &["vim", "/home/u/.local/share/Steam/steamapps/common/Portal 2/a.txt"], &[])));
+
+        let heroic = Game::new("epic:Min".into(), "Hades".into(), "epic", uri("heroic://launch?appName=Min&runner=legendary"));
+        assert!(Spec::from_game(&heroic).owns(&p("Hades.exe", wine, &["Hades.exe"], &["HEROIC_APP_NAME=Min"])));
+        let lutris = Game::new("local:lutris-ow".into(), "Overwatch".into(), "local", uri("lutris:rungameid/2"));
+        assert!(Spec::from_game(&lutris).owns(&p("python3", "/usr/bin/python3", &["lutris-wrapper: Overwatch"], &[])));
+
+        let mut local = Game::new("local:a".into(), "Nom Tres Long".into(), "local", exe(Path::new("/opt/x/y.desktop"), ""));
+        local.process_names = vec!["un-nom-de-jeu-tres-long".into()];
+        assert!(Spec::from_game(&local).owns(&p("un-nom-de-jeu-t", "/usr/bin/z", &["z"], &[])), "nom coupé par le noyau");
     }
 }

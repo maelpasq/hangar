@@ -50,6 +50,7 @@ pub async fn scan_games(app: AppHandle, ctx: Ctxs<'_>, local_folders: Vec<String
     if cfg!(target_os = "linux") {
         games = blocking(move || {
             scanner::steam::mark_linux(&mut games);
+            scanner::heroic::adopt(&mut games);
             games
         })
         .await?;
@@ -630,8 +631,8 @@ pub async fn launch_game(app: AppHandle, ctx: Ctxs<'_>, game_id: String) -> Resu
         game
     })
     .await?;
-    let launch = game.launch.clone();
-    match blocking(move || launcher::launch(&launch)).await? {
+    let target = game.clone();
+    match blocking(move || launcher::launch_game(&target)).await? {
         Ok(()) => {
             log::info!("lancé : {} ({})", game.name, game.id);
             let _ = app.emit("launch://started", GameEvent { game_id: game.id.clone() });

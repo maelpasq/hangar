@@ -6,7 +6,8 @@ import { accounts } from './stores/accounts.svelte';
 import { art } from './art.svelte';
 import { cloud } from './stores/cloud.svelte';
 import { social } from './stores/social.svelte';
-import { LAUNCHER_DOWNLOAD, STORES } from './stores-meta';
+import { launcherDownload, STORES } from './stores-meta';
+import { isLinux } from './util/platform';
 import { library } from './stores/library.svelte';
 import { updater } from './stores/update.svelte';
 import { runner } from './stores/runner.svelte';
@@ -85,7 +86,7 @@ export function openLauncher(store: StoreId, name = '', id?: string): void {
     .openLauncher(store, name, id)
     .then((ok) => {
       if (ok) return;
-      const dl = LAUNCHER_DOWNLOAD[store];
+      const dl = launcherDownload(store, isLinux);
       if (!dl) {
         ui.toast(`${STORES[store].launcher} n'est pas installé`, { error: true });
         return;

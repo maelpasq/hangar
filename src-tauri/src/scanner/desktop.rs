@@ -1,10 +1,10 @@
 //! Linux : raccourcis `.desktop` de la catégorie Game (jeux de la distribution, Heroic, Lutris,
-//! Bottles, itch, Flatpak...). Le jeu se lance par son raccourci (`gio launch`).
+//! Bottles, itch, Flatpak...). Le jeu se lance par la commande de son raccourci.
 //! Compilé partout (tests sous Windows), appelé seulement sous Linux.
 #![cfg_attr(not(target_os = "linux"), allow(dead_code))]
 
 use crate::model::{exe, Game};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -12,7 +12,8 @@ use std::path::{Path, PathBuf};
 const LAUNCHERS: &[&str] = &[
     "steam", "steam (runtime)", "steam native", "heroic games launcher", "heroic", "lutris", "bottles", "itch",
     "hangar", "hangar test", "protonup-qt", "protonplus", "gamehub", "minigalaxy", "playonlinux", "winetricks",
-    "legendary", "mangojuice", "goverlay",
+    "legendary", "mangojuice", "goverlay", "faugus launcher", "cartridges", "gamescope", "steamtinkerlaunch", "rare",
+    "cachyos hello", "umu launcher",
 ];
 
 /// Commandes qui enveloppent le vrai programme : le nom de processus est ailleurs.
@@ -20,15 +21,7 @@ const WRAPPERS: &[&str] = &["env", "sh", "bash", "flatpak", "xdg-open", "gio", "
 
 /// Lit un `.desktop` et renvoie un jeu si c'en est un.
 pub fn parse_entry(text: &str, path: &Path) -> Option<Game> {
-    let mut kv: HashMap<&str, &str> = HashMap::new();
-    let mut in_entry = false;
-    for l in text.lines().map(str::trim) {
-        if l.starts_with('[') {
-            in_entry = l == "[Desktop Entry]";
-        } else if let Some((k, v)) = l.split_once('=').filter(|_| in_entry) {
-            kv.entry(k.trim()).or_insert(v.trim());
-        }
-    }
+    let kv = crate::linux::desktop_entry(text);
     let get = |k: &str| kv.get(k).copied().filter(|v| !v.is_empty());
     let yes = |k: &str| get(k).is_some_and(|v| v.eq_ignore_ascii_case("true"));
     if get("Type") != Some("Application") || yes("NoDisplay") || yes("Hidden") {
@@ -38,8 +31,8 @@ pub fn parse_entry(text: &str, path: &Path) -> Option<Game> {
         return None;
     }
     let exec = get("Exec")?;
-    // Raccourci d'un jeu Steam : déjà trouvé par le détecteur Steam.
-    if exec.contains("steam://") {
+    // Raccourci créé par un launcher : son détecteur a déjà trouvé le jeu.
+    if ["steam://", "heroic://", "lutris:", "itch://", "bottles-cli", "bottles:"].iter().any(|l| exec.contains(l)) {
         return None;
     }
     let name = get("Name[fr]").or(get("Name"))?.to_string();
@@ -49,33 +42,35 @@ pub fn parse_entry(text: &str, path: &Path) -> Option<Game> {
     let p = path.to_string_lossy().into_owned();
     let mut g = Game::new(format!("local:{}", p.to_lowercase()), name, "local", exe(path, ""));
     // Suivi du temps de jeu : le programme lancé, quand le raccourci ne passe pas par un intermédiaire.
-    let first = exec.split_whitespace().next().unwrap_or_default().trim_matches('"');
-    let bin = Path::new(first).file_name().map(|f| f.to_string_lossy().into_owned()).unwrap_or_default();
+    let first = crate::linux::exec_command(exec).into_iter().next().unwrap_or_default();
+    let bin = Path::new(&first).file_name().map(|f| f.to_string_lossy().into_owned()).unwrap_or_default();
     if !bin.is_empty() && !WRAPPERS.contains(&bin.as_str()) {
         g.process_names.push(bin);
     }
     Some(g)
 }
 
-/// Dossiers `applications` du système, du plus prioritaire au moins prioritaire (XDG).
-fn dirs() -> Vec<PathBuf> {
-    let home = PathBuf::from(std::env::var("HOME").unwrap_or_default());
-    let data_home =
-        std::env::var("XDG_DATA_HOME").map(PathBuf::from).unwrap_or_else(|_| home.join(".local/share"));
+/// Dossiers de données du système, du plus prioritaire au moins prioritaire (XDG).
+fn data_dirs() -> Vec<PathBuf> {
+    let data_home = crate::linux::data_home();
     let data_dirs = std::env::var("XDG_DATA_DIRS").unwrap_or_else(|_| "/usr/local/share:/usr/share".into());
-    let mut out = vec![data_home.join("applications"), data_home.join("flatpak/exports/share/applications")];
-    out.extend(data_dirs.split(':').filter(|d| !d.is_empty()).map(|d| Path::new(d).join("applications")));
-    out.push(PathBuf::from("/var/lib/flatpak/exports/share/applications"));
+    let flatpak = data_home.join("flatpak/exports/share");
+    let mut out = vec![data_home, flatpak];
+    out.extend(data_dirs.split(':').filter(|d| !d.is_empty()).map(PathBuf::from));
+    out.push(PathBuf::from("/var/lib/flatpak/exports/share"));
+    // Souvent en double (Flatpak est déjà dans XDG_DATA_DIRS).
+    let mut seen = HashSet::new();
+    out.retain(|d| seen.insert(d.clone()));
     out
 }
 
-fn entries_in(dir: &Path, depth: u32, seen: &mut HashSet<String>, out: &mut Vec<Game>) {
+fn entries_in(dir: &Path, depth: u32, data: &[PathBuf], seen: &mut HashSet<String>, out: &mut Vec<Game>) {
     let Ok(rd) = fs::read_dir(dir) else { return };
     for e in rd.flatten() {
         let p = e.path();
         if p.is_dir() {
             if depth > 0 {
-                entries_in(&p, depth - 1, seen, out);
+                entries_in(&p, depth - 1, data, seen, out);
             }
             continue;
         }
@@ -86,7 +81,10 @@ fn entries_in(dir: &Path, depth: u32, seen: &mut HashSet<String>, out: &mut Vec<
         if !seen.insert(e.file_name().to_string_lossy().into_owned()) {
             continue;
         }
-        if let Some(g) = fs::read_to_string(&p).ok().and_then(|t| parse_entry(&t, &p)) {
+        let Ok(text) = fs::read_to_string(&p) else { continue };
+        if let Some(mut g) = parse_entry(&text, &p) {
+            let icon = crate::linux::desktop_entry(&text).get("Icon").copied().unwrap_or_default();
+            g.logo = crate::linux::icon_file(icon, data).map(|i| i.to_string_lossy().into_owned());
             out.push(g);
         }
     }
@@ -97,8 +95,9 @@ pub fn detect() -> Vec<Game> {
     let mut out = vec![];
     if cfg!(target_os = "linux") {
         let mut seen = HashSet::new();
-        for d in dirs() {
-            entries_in(&d, 2, &mut seen, &mut out);
+        let data = data_dirs();
+        for d in &data {
+            entries_in(&d.join("applications"), 2, &data, &mut seen, &mut out);
         }
     }
     out
@@ -131,7 +130,8 @@ mod tests {
         assert!(parse(&format!("{base}Name=Steam\nExec=/usr/bin/steam %U")).is_none(), "launcher");
         assert!(parse(&format!("{base}Name=Caché\nExec=x\nNoDisplay=true")).is_none());
         assert!(parse("[Desktop Entry]\nType=Application\nName=Gimp\nExec=gimp\nCategories=Graphics;").is_none());
-        let heroic = parse(&format!("{base}Name=Hades\nExec=xdg-open heroic://launch/legendary/abc")).unwrap();
-        assert!(heroic.process_names.is_empty(), "lancé par un intermédiaire");
+        assert!(parse(&format!("{base}Name=Hades\nExec=xdg-open heroic://launch/legendary/abc")).is_none(), "jeu Heroic");
+        let flatpak = parse(&format!("{base}Name=STK\nExec=/usr/bin/flatpak run net.stk")).unwrap();
+        assert!(flatpak.process_names.is_empty(), "lancé par un intermédiaire");
     }
 }

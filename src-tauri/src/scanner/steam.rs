@@ -59,12 +59,20 @@ fn steam_data_dir() -> Option<PathBuf> {
         let p = super::mac_support().join("Steam");
         return p.exists().then_some(p);
     }
-    // Linux : paquet de la distribution (~/.local/share/Steam, lien ~/.steam/steam), puis Flatpak.
+    // Linux : paquet de la distribution (~/.local/share/Steam, lien ~/.steam/steam, dossier à part
+    // sous Debian), puis Flatpak et Snap.
     let home = PathBuf::from(std::env::var("HOME").ok()?);
-    [".local/share/Steam", ".steam/steam", ".var/app/com.valvesoftware.Steam/.local/share/Steam"]
-        .iter()
-        .map(|d| home.join(d))
-        .find(|p| p.join("steamapps").is_dir())
+    [
+        ".local/share/Steam",
+        ".steam/steam",
+        ".steam/debian-installation",
+        ".var/app/com.valvesoftware.Steam/.local/share/Steam",
+        "snap/steam/common/.local/share/Steam",
+    ]
+    .iter()
+    .map(|d| home.join(d))
+    // `steam.sh` : le client est bien là, pas seulement les restes d'une ancienne installation.
+    .find(|p| p.join("steamapps").is_dir() && p.join("steam.sh").is_file())
 }
 
 const STEAM_IGNORED: &[&str] = &[

@@ -205,7 +205,17 @@ fn connect() -> Option<Conn> {
                 .iter()
                 .find_map(|v| std::env::var(v).ok())
                 .unwrap_or_else(|| "/tmp".into());
-            let s = std::os::unix::net::UnixStream::connect(std::path::Path::new(&dir).join(format!("discord-ipc-{i}")));
+            // Linux : Discord et Vesktop en Flatpak ou en Snap ont leur prise dans un sous-dossier.
+            let subs: &[&str] = if cfg!(target_os = "linux") {
+                &["", "app/com.discordapp.Discord", "app/dev.vencord.Vesktop", "snap.discord", ".flatpak/dev.vencord.Vesktop/xdg-run"]
+            } else {
+                &[""]
+            };
+            let s = subs
+                .iter()
+                .map(|sub| std::path::Path::new(&dir).join(sub).join(format!("discord-ipc-{i}")))
+                .find_map(|p| std::os::unix::net::UnixStream::connect(p).ok())
+                .ok_or(());
             if let Ok(s) = &s {
                 let _ = s.set_read_timeout(Some(std::time::Duration::from_secs(3)));
             }

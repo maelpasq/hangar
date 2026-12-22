@@ -1,5 +1,5 @@
 # Publie une version : `npm version patch` (ou `npm run correctif`) puis `git push --follow-tags` (voir docs/RELEASES.md).
-# Construit Windows (installeur NSIS) et macOS (dmg universel Intel + Apple Silicon),
+# Construit Windows (installeur NSIS), macOS (dmg universel Intel + Apple Silicon) et Linux (AppImage),
 # les attache à la release GitHub et génère latest.json, lu par le bouton « Mettre à jour ».
 # Actions épinglées par commit (pas par tag déplaçable) : elles voient la clé de signature.
 name: release
@@ -26,6 +26,13 @@ jobs:
           shared-key: release
           workspaces: src-tauri -> target
           save-if: false
+      # Linux : bibliothèques de Tauri (WebKitGTK, zone de notification), D-Bus (coffre des comptes)
+      # et GStreamer (son des jeux web, copié dans l'AppImage).
+      - name: Linux, dépendances
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev libdbus-1-dev patchelf gstreamer1.0-plugins-base gstreamer1.0-plugins-good
       - run: npm ci --ignore-scripts
       - run: npm run check
       - run: npm run test
@@ -44,7 +51,15 @@ jobs:
             args: ''
           - os: macos-15-intel # Intel : les Mac arm64 de GitHub sont souvent saturés ; l'app reste universelle
             args: '--target universal-apple-darwin'
+          # Linux (AppImage) : Ubuntu 24.04 (glibc 2.39), l'AppImage tourne sur CachyOS, Arch, Fedora, Debian 13...
+          - os: ubuntu-24.04
+            args: ''
     runs-on: ${{ matrix.os }}
+    env:
+      # AppImage : outils lancés sans FUSE, et bibliothèques Wayland du système (celles d'Ubuntu
+      # embarquées font planter l'affichage sur les distributions plus récentes).
+      APPIMAGE_EXTRACT_AND_RUN: 1
+      LINUXDEPLOY_EXCLUDED_LIBRARIES: 'libwayland-*'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
@@ -91,7 +106,7 @@ jobs:
             echo 'body<<FIN_DES_NOTES'
             if [ -n "$notes" ]; then printf '%s\n\n' "$notes"; fi
             if [ "$v" != "$base" ]; then printf 'Correctif de la version %s.\n\n' "$base"; fi
-            echo 'Télécharge **Hangar-Setup.exe** (Windows), ou le **.dmg** (macOS) ci-dessous. La version Linux est en pause (en cours de refonte). Les versions déjà installées se mettent à jour depuis Hangar.'
+            echo 'Télécharge **Hangar-Setup.exe** (Windows), le **.dmg** (macOS) ou l'\''**.AppImage** (Linux) ci-dessous. Les versions déjà installées se mettent à jour depuis Hangar.'
             echo 'FIN_DES_NOTES'
           } >> "$GITHUB_OUTPUT"
       # macOS : la création du .dmg échoue parfois (« hdiutil: couldn't eject - Resource busy ») :

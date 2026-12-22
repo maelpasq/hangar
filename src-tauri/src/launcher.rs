@@ -63,46 +63,27 @@ pub fn shell_open(target: &str, args: &str, cwd: Option<&str>, _verb: &str) -> R
 }
 
 /// macOS et Linux : un binaire est lancé directement, le reste (URI, `.app`, dossier) passe par
-/// `open` (macOS) ou `xdg-open` (Linux).
+/// `open` (macOS) ; Linux a ses propres règles (`linux.rs`).
 /// Compilé partout pour être vérifié par `cargo clippy` sous Windows.
 #[cfg_attr(windows, allow(dead_code))]
 fn unix_open(target: &str, args: &str, cwd: Option<&str>) -> Result<(), String> {
     use std::process::Command;
+    if cfg!(target_os = "linux") {
+        return if Path::new(target).is_file() { crate::linux::run_file(target, args, cwd, None) } else { crate::linux::open_uri(target) };
+    }
     // shortcut: arguments découpés aux espaces (pas de guillemets), suffisant pour Riot et les jeux locaux.
     let args: Vec<&str> = args.split_whitespace().collect();
     if Path::new(target).is_file() {
-        let ext = Path::new(target).extension().map(|x| x.to_string_lossy().to_lowercase()).unwrap_or_default();
-        // Linux : un jeu Windows passe par Wine, un raccourci par `gio launch`, un script par sh
-        // (le bit exécutable manque souvent après une copie).
-        let mut c = match ext.as_str() {
-            "exe" if cfg!(target_os = "linux") => Command::new("wine"),
-            "desktop" if cfg!(target_os = "linux") => {
-                let mut c = Command::new("gio");
-                c.arg("launch");
-                c
-            }
-            "sh" if cfg!(target_os = "linux") => Command::new("sh"),
-            _ => Command::new(target),
-        };
-        if c.get_program() != target {
-            c.arg(target);
-        }
+        let mut c = Command::new(target);
         c.args(&args);
         if let Some(d) = cwd.filter(|d| Path::new(d).is_dir()) {
             c.current_dir(d);
         }
-        return c.spawn().map(|_| ()).map_err(|e| match e.kind() {
-            std::io::ErrorKind::NotFound if c.get_program() == "wine" => {
-                "Ce jeu Windows a besoin de Wine : installe-le (sudo pacman -S wine) puis relance-le.".into()
-            }
-            _ => format!("Impossible de lancer le jeu : {e}"),
-        });
+        return c.spawn().map(|_| ()).map_err(|e| format!("Impossible de lancer le jeu : {e}"));
     }
-    let mac = cfg!(target_os = "macos");
-    let mut c = Command::new(if mac { "open" } else { "xdg-open" });
+    let mut c = Command::new("open");
     c.arg(target);
-    // xdg-open n'accepte qu'une cible : les arguments ne passent que sous macOS.
-    if mac && !args.is_empty() {
+    if !args.is_empty() {
         c.arg("--args").args(&args);
     }
     match c.status() {
@@ -187,7 +168,16 @@ pub fn follow_package(g: &mut crate::model::Game) -> bool {
     true
 }
 
-/// Lance un jeu selon sa description de lancement.
+/// Lance un jeu. Sous Linux, un jeu lancé directement porte son identifiant dans son
+/// environnement : le suivi le retrouve même derrière Wine, un script ou Flatpak.
+pub fn launch_game(g: &crate::model::Game) -> Result<(), String> {
+    if cfg!(target_os = "linux") && g.launch.kind == "exe" && Path::new(&g.launch.target).is_file() {
+        return crate::linux::run_file(&g.launch.target, &g.launch.args, g.launch.cwd.as_deref(), Some(&g.id));
+    }
+    launch(&g.launch)
+}
+
+/// Lance une cible selon sa description.
 pub fn launch(l: &Launch) -> Result<(), String> {
     if l.target.trim().is_empty() {
         return Err("Ce jeu n'a pas de cible de lancement.".into());
@@ -219,9 +209,10 @@ pub fn uninstall_target(g: &crate::model::Game) -> Result<(String, String), Stri
             format!("goggalaxy://openGameView/{id}"),
             format!("Désinstalle {name} depuis sa page dans GOG Galaxy (menu Gérer)."),
         )),
+        _ if cfg!(target_os = "linux") => linux_uninstall(g),
         "epic" => Ok(("com.epicgames.launcher://".into(), format!("Désinstalle {name} depuis la bibliothèque d'Epic Games."))),
         _ if !cfg!(windows) => {
-            // macOS et Linux : le jeu se désinstalle en le mettant à la corbeille : on ouvre son dossier.
+            // macOS : le jeu se désinstalle en le mettant à la corbeille : on ouvre son dossier.
             let app = g.install_dir.as_deref().unwrap_or(&g.launch.target);
             let dir = Path::new(app).parent().filter(|d| d.is_dir()).ok_or("Dossier du jeu introuvable.")?;
             Ok((dir.to_string_lossy().into_owned(), format!("Mets {name} à la corbeille depuis ce dossier.")))
@@ -233,6 +224,33 @@ pub fn uninstall_target(g: &crate::model::Game) -> Result<(String, String), Stri
     }
 }
 
+/// Linux : launcher du jeu, gestionnaire de paquets pour un raccourci du système, ou son dossier.
+fn linux_uninstall(g: &crate::model::Game) -> Result<(String, String), String> {
+    let name = &g.name;
+    if let Some(home) = linux_home(g) {
+        return Ok((home.into(), format!("Désinstalle {name} depuis {}.", g.launcher_name)));
+    }
+    if g.launch.target.ends_with(".desktop") {
+        return Err(format!("{name} vient de ta distribution ou de Flatpak : désinstalle-le depuis ta logithèque."));
+    }
+    let dir = g.install_dir.as_deref().map(Path::new).or_else(|| Path::new(&g.launch.target).parent());
+    let dir = dir.filter(|d| d.is_dir()).ok_or("Dossier du jeu introuvable.")?;
+    // Le dossier parent, pour mettre à la corbeille celui du jeu.
+    let shown = dir.parent().unwrap_or(dir);
+    Ok((shown.to_string_lossy().into_owned(), format!("Mets le dossier de {name} à la corbeille.")))
+}
+
+/// Lien qui ouvre le launcher Linux d'un jeu, d'après son lien de lancement.
+fn linux_home(g: &crate::model::Game) -> Option<&'static str> {
+    match g.launch.target.split(':').next()? {
+        "heroic" => Some("heroic://"),
+        "lutris" => Some("lutris:"),
+        "itch" => Some("itch://library/installed"),
+        "bottles" => Some("bottles:"),
+        _ => None,
+    }
+}
+
 /// Où se met à jour un jeu : (cible à ouvrir, message). La cible réveille le launcher, que le
 /// voile (`veil`) garde invisible : il télécharge la mise à jour en arrière-plan.
 /// Les launchers sans page de mises à jour (Ubisoft, EA, Battle.net, Riot) mettent leurs jeux
@@ -241,6 +259,9 @@ pub fn update_target(g: &crate::model::Game) -> Result<(String, String), String>
     let name = &g.name;
     let id = g.id.split_once(':').map(|(_, x)| x).unwrap_or("");
     let digits = !id.is_empty() && id.chars().all(|c| c.is_ascii_digit());
+    if let Some(home) = linux_home(g) {
+        return Ok((home.into(), format!("{} ouvert : mets {name} à jour depuis sa bibliothèque.", g.launcher_name)));
+    }
     match g.store.as_str() {
         "steam" => Ok((
             "steam://open/downloads".into(),
@@ -290,7 +311,7 @@ pub fn uninstall(g: &crate::model::Game, others: &[std::path::PathBuf]) -> Resul
             _ => {}
         }
     }
-    if let Some(exe) = silent_uninstaller(g) {
+    if let Some(exe) = silent_uninstaller(g).filter(|_| cfg!(windows)) {
         shell_open(&exe, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART", None, "open")?;
         return Ok(format!("Désinstallation de {} en cours…", g.name));
     }
@@ -311,6 +332,9 @@ pub fn store_page(id: &str, name: &str) -> Option<Launch> {
     let digits = |c: char| c.is_ascii_digit();
     let target = match store {
         "steam" if ok(digits) => format!("steam://store/{key}"),
+        "gog" if cfg!(target_os = "linux") && ok(digits) => crate::scanner::heroic::link("gog", key),
+        "epic" if cfg!(target_os = "linux") && crate::accounts::safe_id(key, 128) => crate::scanner::heroic::link("legendary", key),
+        _ if cfg!(target_os = "linux") && store != "steam" => return None,
         "gog" if ok(digits) => format!("goggalaxy://openGameView/{key}"),
         "battlenet" if ok(|c| c.is_ascii_alphanumeric()) => format!("battlenet://{key}"),
         _ if !cfg!(windows) => return None,
@@ -363,6 +387,8 @@ pub fn launcher_home(store: &str, name: &str) -> Option<Launch> {
     let uri = |scheme: &str, target: &str| protocol_known(scheme).then(|| crate::model::uri(target));
     match store {
         "steam" => crate::scanner::steam::steam_root().map(|_| crate::model::uri("steam://open/main")),
+        "epic" | "gog" if cfg!(target_os = "linux") => crate::scanner::heroic::present().then(|| crate::model::uri("heroic://")),
+        _ if cfg!(target_os = "linux") => None,
         "battlenet" => uri("battlenet", "battlenet://"),
         "gog" => crate::scanner::gog::galaxy_client().map(|p| crate::model::exe(&p, "")),
         "epic" if cfg!(target_os = "macos") => {
@@ -396,6 +422,7 @@ pub fn game_page(store: &str, id: &str, name: &str) -> Option<Launch> {
             .map(|_| crate::model::uri(format!("steam://nav/games/details/{key}"))),
         "gog" if ok(|c| c.is_ascii_digit()) => crate::scanner::gog::galaxy_client()
             .map(|_| crate::model::uri(format!("goggalaxy://openGameView/{key}"))),
+        _ if cfg!(target_os = "linux") => None,
         "battlenet" if ok(|c| c.is_ascii_alphanumeric()) => {
             protocol_known("battlenet").then(|| crate::model::uri(format!("battlenet://{key}")))
         }
@@ -435,8 +462,14 @@ mod tests {
     fn page_du_jeu_dans_son_launcher() {
         let page = |id: &str, name: &str| store_page(id, name).map(|l| l.target);
         assert_eq!(page("steam:620", "Portal 2").as_deref(), Some("steam://store/620"));
-        assert_eq!(page("gog:1207658924", "").as_deref(), Some("goggalaxy://openGameView/1207658924"));
-        assert_eq!(page("battlenet:Pro", "").as_deref(), Some("battlenet://Pro"));
+        if cfg!(target_os = "linux") {
+            assert_eq!(page("gog:1207658924", "").as_deref(), Some("heroic://launch?appName=1207658924&runner=gog"));
+            assert_eq!(page("epic:Fn", "").as_deref(), Some("heroic://launch?appName=Fn&runner=legendary"));
+            assert_eq!(page("battlenet:Pro", ""), None);
+        } else {
+            assert_eq!(page("gog:1207658924", "").as_deref(), Some("goggalaxy://openGameView/1207658924"));
+            assert_eq!(page("battlenet:Pro", "").as_deref(), Some("battlenet://Pro"));
+        }
         assert_eq!(page("steam:620/../x", ""), None);
         assert_eq!(page("steam:", ""), None);
         assert_eq!(page("@celeste.exe|celeste", ""), None);
@@ -454,7 +487,7 @@ mod tests {
             );
             assert_eq!(page("ubisoft:635", "").as_deref(), Some("uplay://launch/635/0"));
             assert_eq!(page("ea:fifa", "").as_deref(), Some("origin2://library/open"));
-        } else {
+        } else if cfg!(target_os = "macos") {
             assert_eq!(page("epic:Fortnite", "Fortnite"), None);
         }
     }
@@ -468,7 +501,13 @@ mod tests {
         bad.id = "steam:620/../x".into();
         assert_ne!(uninstall_target(&bad).map(|t| t.0).unwrap_or_default(), "steam://uninstall/620/../x");
         let e = Game::new("epic:fn".into(), "Fortnite".into(), "epic", uri("x"));
-        assert!(uninstall_target(&e).unwrap().0.starts_with("com.epicgames.launcher://"));
+        if !cfg!(target_os = "linux") {
+            assert!(uninstall_target(&e).unwrap().0.starts_with("com.epicgames.launcher://"));
+        }
+        let h = Game::new("epic:fn".into(), "Hades".into(), "epic", uri("heroic://launch?appName=fn&runner=legendary"));
+        assert_eq!(linux_uninstall(&h).unwrap().0, "heroic://");
+        let d = Game::new("local:x".into(), "STK".into(), "local", uri("/usr/share/applications/stk.desktop"));
+        assert!(linux_uninstall(&d).unwrap_err().contains("logithèque"));
         if cfg!(windows) {
             let u = Game::new("ubisoft:1".into(), "AC".into(), "ubisoft", uri("uplay://launch/1/0"));
             assert_eq!(uninstall_target(&u).unwrap().0, "ms-settings:appsfeatures");

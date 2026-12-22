@@ -13,8 +13,8 @@ export interface PadTip {
   link?: 'gamebar-settings';
 }
 
-/** Le bouton ramène Hangar depuis une autre app (Windows : manettes vues comme Xbox). */
-export const padFromAnywhere = !isMac && !isLinux;
+/** Le bouton ramène Hangar depuis une autre app (Windows : manettes vues comme Xbox ; Linux : toutes). */
+export const padFromAnywhere = !isMac;
 
 export function padTips(): PadTip[] {
   const steam: PadTip = {
@@ -40,9 +40,9 @@ export function padTips(): PadTip[] {
     return [
       steam,
       {
-        id: 'focus',
-        title: "Hangar à l'écran",
-        text: "Sous Linux, Hangar lit le bouton quand sa fenêtre est devant. Depuis un jeu, passe d'abord sur Hangar."
+        id: 'others',
+        title: 'Toutes les manettes',
+        text: "Le bouton central (Xbox, PS, Home) ramène Hangar même depuis un jeu. Si rien ne se passe, installe les règles de manette de ta distribution (paquet game-devices-udev ou steam-devices) et rebranche-la."
       }
     ];
   return [

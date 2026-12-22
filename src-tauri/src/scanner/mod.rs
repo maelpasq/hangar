@@ -11,8 +11,10 @@ pub mod ea;
 pub mod epic;
 pub mod exe;
 pub mod gog;
+pub mod heroic;
 pub mod installed;
 pub mod links;
+pub mod linux_launchers;
 pub mod local;
 pub mod macapps;
 pub mod registry;
@@ -68,6 +70,8 @@ pub fn launcher_present(store: &str) -> bool {
     let mac = cfg!(target_os = "macos");
     match store {
         "steam" => steam::steam_root().is_some(),
+        // Linux : Heroic tient lieu de launcher pour ces deux stores.
+        "epic" | "gog" if cfg!(target_os = "linux") => heroic::present(),
         "epic" if mac => epic::launcher_installed(),
         "epic" => epic::present_windows(),
         "gog" => gog::galaxy_installed(),
@@ -144,7 +148,17 @@ fn run_detector(name: &str, f: Detector) -> Vec<Game> {
 
 /// Scan rapide : tous les détecteurs sauf Xbox (PowerShell, lent), en parallèle.
 pub fn scan_fast(local_folders: &[String]) -> Vec<Game> {
-    let detectors: Vec<(&str, Detector)> = vec![
+    // Linux : seulement ce qui y existe (les launchers officiels hors Steam n'y sont pas).
+    let linux: Vec<(&str, Detector)> = vec![
+        ("steam", steam::detect),
+        ("heroic", heroic::detect),
+        ("lutris", linux_launchers::lutris),
+        ("itch", linux_launchers::itch),
+        ("bottles", linux_launchers::bottles),
+        ("installés", installed::detect),
+        ("steam (non installés)", steam::owned),
+    ];
+    let others: Vec<(&str, Detector)> = vec![
         ("steam", steam::detect),
         ("epic", epic::detect),
         ("gog", gog::detect),
@@ -162,6 +176,7 @@ pub fn scan_fast(local_folders: &[String]) -> Vec<Game> {
         ("riot (non installés)", riot::owned),
         ("rockstar (non installés)", rockstar::owned),
     ];
+    let detectors = if cfg!(target_os = "linux") { linux } else { others };
     let mut games: Vec<Game> = std::thread::scope(|s| {
         let handles: Vec<_> = detectors
             .into_iter()

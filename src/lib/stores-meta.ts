@@ -56,9 +56,15 @@ export const LAUNCHER_DOWNLOAD: Partial<Record<StoreId, string>> = {
   xbox: 'https://www.xbox.com/fr-FR/apps/xbox-app-for-pc'
 };
 
+/** Page de téléchargement d'un launcher sur ce système (sous Linux, Heroic remplace ceux d'Epic et de GOG). */
+export function launcherDownload(store: StoreId, linux: boolean): string | undefined {
+  return linux && (store === 'epic' || store === 'gog') ? 'https://heroicgameslauncher.com/downloads' : LAUNCHER_DOWNLOAD[store];
+}
+
 /** Stores dont Hangar sait ouvrir le launcher sur ce système (bouton des catégories). */
 export function launcherOpenable(store: StoreId, mac: boolean, linux: boolean): boolean {
-  if (linux) return store === 'steam';
+  // Linux : Epic et GOG passent par Heroic.
+  if (linux) return ['steam', 'epic', 'gog'].includes(store);
   if (mac) return ['steam', 'epic', 'gog', 'battlenet'].includes(store);
   return store !== 'local' && store !== 'manual';
 }

@@ -12,8 +12,11 @@ mod desktop;
 mod guide;
 mod info;
 mod launcher;
+mod linux;
 mod manage;
 mod model;
+#[cfg(not(windows))]
+mod peicon;
 mod presence;
 mod report;
 mod scanner;
@@ -105,23 +108,6 @@ fn main() {
                 }
                 log::info!("environnement de test : données à part, mises à jour désactivées");
             }
-            // Version Linux désactivée (trop de bugs, à refaire) : l'interface n'affiche qu'un
-            // écran de blocage (LinuxBlocked.svelte), qui garde la recherche de mise à jour pour
-            // recevoir la future version. Rien d'autre ne démarre : pas de scan, pas d'icône,
-            // fermer la fenêtre quitte et Hangar ne se lance plus avec le système.
-            if cfg!(target_os = "linux") {
-                use tauri_plugin_autostart::ManagerExt;
-                if let Err(e) = app.autolaunch().disable() {
-                    log::warn!("démarrage automatique : {e}");
-                }
-                desktop::set_close_mode(desktop::CloseMode::Quit);
-                if let Some(w) = app.get_webview_window("main") {
-                    let _ = w.unminimize();
-                    let _ = w.show();
-                }
-                log::info!("Hangar {} : version Linux désactivée", app.package_info().version);
-                return Ok(());
-            }
             let p = app.path();
             let config = p.app_config_dir()?;
             let paths = state::Paths {
@@ -165,8 +151,12 @@ fn main() {
             app.manage(ctx);
             desktop::fix_restored_size(app.handle());
             guide::start(app.handle().clone());
-            if let Err(e) = desktop::init_tray(app.handle()) {
-                log::error!("icône de la zone de notification : {e}");
+            // Linux : la bibliothèque des icônes panique si elle manque, Hangar s'en passe alors.
+            let handle = app.handle().clone();
+            match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| desktop::init_tray(&handle))) {
+                Ok(Ok(())) => {}
+                Ok(Err(e)) => log::error!("icône de la zone de notification : {e}"),
+                Err(_) => log::error!("icône de la zone de notification : bibliothèque absente"),
             }
 
             // Démarrage avec le système : la fenêtre s'ouvre réduite.
