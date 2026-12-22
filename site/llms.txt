@@ -1,8 +1,8 @@
 # Hangar
 
-> Launcher de jeux gratuit et open source (licence MIT) pour Windows 10/11 et macOS, en français, par pamal Studio. Il détecte les jeux installés depuis Steam, Epic Games, GOG, Ubisoft Connect, EA app, Battle.net, Riot Games, Rockstar et Xbox, les affiche avec leurs jaquettes et les lance en un clic.
+> Launcher de jeux gratuit et open source (licence MIT) pour Windows 10/11, macOS et Linux, en français, par pamal Studio. Il détecte les jeux installés depuis Steam, Epic Games, GOG, Ubisoft Connect, EA app, Battle.net, Riot Games, Rockstar et Xbox, les affiche avec leurs jaquettes et les lance en un clic.
 
-La version Linux est en cours de refonte et n'est pas téléchargeable pour l'instant.
+Sous Linux (AppImage), il retrouve les jeux de Steam, Heroic (Epic, GOG, Amazon), Lutris, Bottles et itch. Un mode manette en plein écran permet de tout faire depuis le canapé.
 
 ## Pages
 

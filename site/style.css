@@ -285,7 +285,7 @@ kbd {
 
 /* Installer */
 .install { margin-top: 3.5rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 16px; }
-.mac .install .is-mac { order: -1; }
+.mac .install .is-mac, .linux .install .is-linux { order: -1; }
 .install .tile { min-height: 0; gap: 0; }
 .os { display: flex; align-items: center; gap: 12px; }
 .os .ico { margin: 0; }
@@ -299,15 +299,6 @@ kbd {
 .install strong { color: var(--text); font-weight: 600; }
 .install ol { margin-bottom: 1.75rem; }
 .install .btn { margin-top: auto; align-self: flex-start; }
-/* Linux : bientôt de retour */
-.soon { cursor: default; color: var(--text-2); gap: 12px; }
-.soon:hover { filter: none; background: var(--surface-3); }
-.soon:active { transform: none; }
-.soon i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
-@media (prefers-reduced-motion: no-preference) {
-  .soon i { animation: soon 2s ease-in-out infinite; }
-  @keyframes soon { 50% { box-shadow: 0 0 0 7px transparent; opacity: .55; } }
-}
 .code {
   margin-top: .625rem; display: flex; align-items: center; gap: 8px;
   padding: 6px 6px 6px 14px; border-radius: 14px; background: rgba(0,0,0,.35); box-shadow: inset 0 0 0 1px var(--border-2);
