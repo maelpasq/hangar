@@ -162,7 +162,12 @@ pub fn pending_apps(dir: &Path) -> HashSet<String> {
 #[derive(Deserialize, Default, Debug, Clone)]
 #[serde(default, rename_all = "camelCase")]
 pub struct V2Install {
+    pub installation_id: Option<String>,
     pub complete: bool,
+    /// Une ligne précédente du journal était complète : le jeu est installé, même si la
+    /// dernière ligne ne l'est plus (mise à jour ou réparation en cours).
+    #[serde(skip)]
+    pub was_complete: bool,
     pub dir: Option<String>,
     pub namespace: Option<String>,
     pub item_id: Option<String>,
@@ -177,18 +182,38 @@ impl V2Install {
         self.artifact_id.as_deref().unwrap_or("")
     }
 
+    /// Jeu installé, y compris pendant sa mise à jour (`complete` repasse alors à faux).
+    pub fn installed(&self) -> bool {
+        self.complete || self.was_complete || (self.updating() && self.version.as_deref().is_some_and(|v| !v.is_empty()))
+    }
+
     /// Mise à jour téléchargée en ce moment (version visée différente de l'installée).
     pub fn updating(&self) -> bool {
         self.pending_version.as_deref().is_some_and(|p| !p.is_empty() && Some(p) != self.version.as_deref())
     }
 }
 
-/// Lignes lisibles de `installations.jsonl` qui décrivent un jeu.
+/// État actuel de chaque jeu d'après `installations.jsonl`. C'est un journal : le launcher ajoute
+/// une ligne à chaque changement (début et fin de mise à jour...), la dernière fait foi.
 pub fn v2_entries(text: &str) -> Vec<V2Install> {
-    text.lines()
-        .filter_map(|l| serde_json::from_str::<V2Install>(l.trim()).ok())
-        .filter(|e| !e.app().is_empty())
-        .collect()
+    let mut out: Vec<V2Install> = vec![];
+    for mut e in text.lines().filter_map(|l| serde_json::from_str::<V2Install>(l.trim()).ok()) {
+        if e.app().is_empty() {
+            // En-tête, ou installation connue qui n'a plus de jeu (retirée).
+            if e.installation_id.is_some() {
+                out.retain(|o| o.installation_id != e.installation_id);
+            }
+            continue;
+        }
+        match out.iter_mut().find(|o| o.app() == e.app()) {
+            Some(old) => {
+                e.was_complete = old.installation_id == e.installation_id && (old.complete || old.was_complete);
+                *old = e;
+            }
+            None => out.push(e),
+        }
+    }
+    out
 }
 
 /// `cache/prod/catalog-cache.json` : `{ "items": { "<id>": { "item": { ...comme catcache } } } }`.
@@ -239,7 +264,7 @@ pub fn games_from_v2(
 ) -> Vec<Game> {
     let mut seen = HashSet::new();
     let mut out = vec![];
-    for e in entries.iter().filter(|e| e.complete) {
+    for e in entries.iter().filter(|e| e.installed()) {
         let (Some(ns), Some(item), app) = (e.namespace.as_deref(), e.item_id.as_deref(), e.app()) else { continue };
         // Identifiants placés dans l'URI du launcher : rien d'autre qu'alphanumérique, - et _.
         if ![ns, item, app].iter().all(|x| crate::accounts::safe_id(x, 128)) || ns == "ue" {
@@ -559,6 +584,38 @@ pas du json
         assert!(control.update_pending, "version visée différente");
         // Sans catalogue ni bibliothèque : nom du dossier.
         assert_eq!(games_from_v2(&entries, &[], &HashMap::new(), &HashMap::new())[0].name, "SurvivingMars");
+    }
+
+    /// Le journal garde les anciennes lignes : seule la dernière de chaque jeu compte.
+    #[test]
+    fn nouveau_launcher_journal() {
+        let line = |id: &str, complete: bool, version: &str, pending: &str| {
+            format!(
+                r#"{{"installationId":"{id}","complete":{complete},"dir":"D:\\Jeux\\Fortnite","namespace":"fn","itemId":"i","artifactId":"Fortnite","version":"{version}","pendingVersion":"{pending}","launchExecutable":"x.exe"}}"#
+            )
+        };
+        let games = |lines: &[String]| games_from_v2(&v2_entries(&lines.join("\n")), &[], &HashMap::new(), &HashMap::new());
+        let mut log = vec![line("A", false, "44.00", "44.00")];
+        assert!(games(&log).is_empty(), "première installation en cours");
+        log.push(line("A", true, "44.00", ""));
+        log.push(line("A", false, "44.00", "44.10"));
+        let g = games(&log);
+        assert_eq!(g.len(), 1, "toujours installé pendant la mise à jour");
+        assert!(g[0].update_pending);
+        assert_eq!(games(&log[2..]).len(), 1, "journal raccourci pendant la mise à jour");
+        log.push(line("A", true, "44.10", ""));
+        let g = games(&log);
+        assert_eq!(g.len(), 1);
+        assert_eq!(g[0].version.as_deref(), Some("44.10"));
+        assert!(!g[0].update_pending, "mise à jour terminée");
+        assert!(v2_entries(&log.join("\n")).iter().all(|e| e.complete), "plus rien en téléchargement");
+        log.push(line("A", false, "44.10", "44.10"));
+        assert_eq!(games(&log).len(), 1, "réparation en cours");
+        let mut removed = log.clone();
+        removed.push(r#"{"installationId":"A"}"#.into());
+        assert!(games(&removed).is_empty(), "installation retirée");
+        log.push(line("B", false, "44.10", "44.10"));
+        assert!(games(&log).is_empty(), "réinstallation en cours");
     }
 
     #[test]
