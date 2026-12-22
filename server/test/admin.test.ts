@@ -488,13 +488,13 @@ describe('site', () => {
       expect(body.visits).toHaveLength(30);
       expect(body.visits.at(-1)?.n).toBe(22);
       expect(body.visitsTotal).toBe(22);
-      expect(body).toMatchObject({ siteDownloads: 13, siteDownloadsWeek: 13 });
+      expect(body).toMatchObject({ siteDownloads: 14, siteDownloadsWeek: 14 });
       expect(body.releases).toEqual([
-        { version: '1.2.31.2', at: Date.parse('2026-12-01T10:00:00Z'), windows: 4, mac: 2, linux: 0, updates: 33, site: 13 },
+        { version: '1.2.31.2', at: Date.parse('2026-12-01T10:00:00Z'), windows: 4, mac: 2, linux: 0, updates: 33, site: 14 },
         { version: '1.2.30', at: Date.parse('2026-11-01T10:00:00Z'), windows: 0, mac: 0, linux: 5, updates: 0, site: 0 }
       ]);
       const again = (await (await call('/api/site', { token: await good() })).json()) as { releases: { site: number }[]; siteSince: number };
-      expect(again.releases.map((r) => r.site)).toEqual([13, 3]);
+      expect(again.releases.map((r) => r.site)).toEqual([14, 3]);
       expect(again.siteSince).toBe(nov15 * 3_600_000);
       gh.mockImplementation(async () => new Response('', { status: 403 }));
       expect(await (await call('/api/site', { token: await good() })).json()).toMatchObject({ releases: null });
