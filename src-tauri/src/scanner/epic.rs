@@ -582,8 +582,10 @@ pas du json
         let control = &games[1];
         assert_eq!(control.name, "Control", "titre de la bibliothèque, absent du catalogue");
         assert!(control.update_pending, "version visée différente");
-        // Sans catalogue ni bibliothèque : nom du dossier.
-        assert_eq!(games_from_v2(&entries, &[], &HashMap::new(), &HashMap::new())[0].name, "SurvivingMars");
+        // Sans catalogue ni bibliothèque : nom du dossier (chemin Windows, illisible ailleurs).
+        if cfg!(windows) {
+            assert_eq!(games_from_v2(&entries, &[], &HashMap::new(), &HashMap::new())[0].name, "SurvivingMars");
+        }
     }
 
     /// Le journal garde les anciennes lignes : seule la dernière de chaque jeu compte.
