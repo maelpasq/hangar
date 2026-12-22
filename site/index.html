@@ -457,8 +457,10 @@
       if (dmg) mac = dmg.browser_download_url;
       const appImage = rel.assets.find((a) => a.name.endsWith('.AppImage'));
       if (appImage) linux = appImage.browser_download_url;
-      document.querySelector('.ver').textContent = `Version ${rel.tag_name.replace(/^v/, '')}`;
-      document.querySelector('.tag').textContent = `${rel.tag_name} · `;
+      // Un correctif a le tag « v1.2.33+1 » et s'affiche « 1.2.33.1 », comme dans Hangar.
+      const version = rel.tag_name.replace(/^v/, '').replace('+', '.');
+      document.querySelector('.ver').textContent = `Version ${version}`;
+      document.querySelector('.tag').textContent = `v${version} · `;
       setButtons();
     })
     .catch(() => {}); // hors ligne ou quota de l'API atteint : les liens vers la page des releases suffisent
