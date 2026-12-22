@@ -133,6 +133,12 @@ Hangar ne collecte aucune donnée personnelle et n'a aucune télémétrie. Il ne
 
 Sans compte, ta bibliothèque et ton temps de jeu restent sur ton ordinateur. Ta clé SteamGridDB et les clés et jetons des comptes reliés sont rangés dans le coffre du système (Gestionnaire d'identification Windows, Trousseau macOS, KWallet ou GNOME Keyring sous Linux), jamais dans un fichier.
 
+## Marques et licence
+
+Hangar est un projet indépendant, sans affiliation ni partenariat avec Valve, Epic Games, GOG, Ubisoft, Electronic Arts, Blizzard, Riot Games, Rockstar Games ou Microsoft. Les noms, logos et jaquettes appartiennent à leurs propriétaires respectifs et servent uniquement à identifier les launchers et les jeux.
+
+La [licence MIT](LICENSE) couvre le code de Hangar, pas ces noms, logos et jaquettes.
+
 ## Contribuer
 
 Un bug : clique sur l'insecte en haut de Hangar. Une idée, ou un bug à suivre en public : ouvre une [issue](https://github.com/maelpasq/hangar/issues/new/choose). Pour participer au code, lis [CONTRIBUTING.md](CONTRIBUTING.md). Une faille de sécurité se signale en privé, voir [SECURITY.md](SECURITY.md).

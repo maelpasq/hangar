@@ -330,6 +330,7 @@ footer { margin-top: clamp(5rem, 10vw, 8rem); padding-top: 1.75rem; box-shadow: 
 }
 footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; font-size: .8125rem; color: var(--muted); }
 footer nav { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+footer .marques { flex-basis: 100%; margin: 0; line-height: 1.6; text-wrap: pretty; }
 footer a { text-decoration: none; }
 footer a:hover { color: var(--text); }
 
