@@ -1,6 +1,6 @@
 {
   "name": "hangar",
-  "version": "1.2.32+5",
+  "version": "1.2.33",
   "private": true,
   "license": "MIT",
   "type": "module",

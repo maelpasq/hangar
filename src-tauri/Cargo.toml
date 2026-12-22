@@ -1,6 +1,6 @@
 [package]
 name = "hangar"
-version = "1.2.32+5"
+version = "1.2.33"
 description = "Hangar - bibliothèque de jeux unifiée"
 edition = "2021"
 license = "MIT"
