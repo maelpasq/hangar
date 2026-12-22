@@ -362,6 +362,26 @@ export function mockApi(): Api {
     pickExe: async () => 'D:\\Jeux\\Mon jeu\\MonJeu.exe',
     pickFolder: async () => 'F:\\Jeux portables',
     pickImage: async () => null,
+    browse: async (path, kind) => {
+      const e = (name: string, p: string, dir = true, place = false) => ({ name, path: p, dir, place });
+      if (!path) return { path: null, parent: null, entries: [e('Bureau', 'C:\\Bureau', true, true), e('Images', 'C:\\Images', true, true), e('C:', 'C:\\'), e('D:', 'D:\\')] };
+      const base = path.replace(/\\$/, '');
+      const up = base.includes('\\') ? base.slice(0, base.lastIndexOf('\\') + 1) : null;
+      const file = kind === 'exe' ? 'MonJeu.exe' : 'image.png';
+      return {
+        path,
+        parent: up,
+        entries: [...['Jeux', 'Musique', 'Projets'].map((n) => e(n, `${base}\\${n}`)), ...(kind === 'folder' ? [] : [e(file, `${base}\\${file}`, false)])]
+      };
+    },
+    browsePick: async (path) => path,
+    readImage: async () => {
+      const c = Object.assign(document.createElement('canvas'), { width: 640, height: 480 });
+      const g = c.getContext('2d')!;
+      g.fillStyle = '#7c6cff';
+      g.fillRect(0, 0, 640, 480);
+      return new Promise<Blob | null>((r) => c.toBlob(r)).then((b) => b!.arrayBuffer());
+    },
     onLaunch: async (cb) => {
       listeners.add(cb);
       return () => listeners.delete(cb);
@@ -568,6 +588,7 @@ export function mockApi(): Api {
       close: async () => {},
       isMaximized: async () => false,
       restore: async () => {},
+      setZoom: async () => {},
       setFullscreen: async (on) => {
         if (on) await document.documentElement.requestFullscreen?.().catch(() => {});
         else if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});

@@ -1,7 +1,7 @@
 // Manette : l'API Gamepad du navigateur, traduite en actions (croix, A, B...) avec répétition.
 // Le dernier écouteur abonné reçoit les actions (le mode manette passe devant l'app).
 
-import { pressed, REPEATS, type PadAction } from '../util/pad';
+import { pressed, REPEATS, rightStick, type PadAction } from '../util/pad';
 import { busy } from './busy.svelte';
 
 export type { PadAction };
@@ -17,6 +17,11 @@ class Pad {
   private raf = 0;
   /** Start ignoré jusqu'à son relâchement (ms limite) : le bouton Xbox qui vient de ramener Hangar. */
   private skipStart = 0;
+  /** Stick droit poussé : appelé à chaque image avec sa position (-1 à 1) et la durée écoulée (ms). */
+  onStick: ((x: number, y: number, dt: number) => void) | null = null;
+  /** Actions répétées en plus des directions tant qu'elles sont enfoncées (effacer au clavier à l'écran). */
+  alsoRepeat = new Set<PadAction>();
+  private last = 0;
 
   start(): () => void {
     const update = () => {
@@ -48,22 +53,32 @@ class Pad {
   private poll = (t: number) => {
     const now = new Set<PadAction>();
     let any = false;
+    let stick: [number, number] = [0, 0];
     for (const p of navigator.getGamepads?.() ?? []) {
       if (!p?.connected) continue;
       any = true;
       for (const a of pressed(p)) now.add(a);
+      const s = rightStick(p);
+      if (s[0] || s[1]) stick = s;
     }
     // Hors focus, Chromium renvoie des manettes figées : on ignore.
-    if (!document.hasFocus()) now.clear();
+    const focused = document.hasFocus();
+    if (!focused) now.clear();
+    const dt = Math.min(50, t - this.last);
+    this.last = t;
+    if (focused && (stick[0] || stick[1])) this.onStick?.(stick[0], stick[1], dt);
     if (this.skipStart) {
-      if (t > this.skipStart || (document.hasFocus() && !now.has('start'))) this.skipStart = 0;
-      else now.delete('start');
+      if (t > this.skipStart || (focused && !now.has('start') && !now.has('guide'))) this.skipStart = 0;
+      else {
+        now.delete('start');
+        now.delete('guide');
+      }
     }
     for (const a of [...this.held.keys()]) if (!now.has(a)) this.held.delete(a);
     for (const a of now) {
       const next = this.held.get(a);
       if (next === undefined) {
-        this.held.set(a, REPEATS.has(a) ? t + REPEAT_DELAY : Infinity);
+        this.held.set(a, REPEATS.has(a) || this.alsoRepeat.has(a) ? t + REPEAT_DELAY : Infinity);
         this.emit(a);
       } else if (t >= next) {
         this.held.set(a, t + REPEAT_EVERY);

@@ -883,10 +883,14 @@
               <div class="srow">
                 <span class="txt"
                   ><span class="lbl">Ouvrir le mode manette</span><span class="hint"
-                    >Croix ou stick pour choisir, A pour jouer, Y favori, X fiche du jeu, LB / RB pour changer d'onglet, B pour quitter. Au clavier : flèches, Entrée, Échap.</span
+                    >Tout Hangar en plein écran : A pour choisir ou jouer, B pour revenir, LB / RB pour changer d'onglet, Start pour les options. Au clavier : flèches, Entrée, Échap.</span
                   ></span
                 >
-                <button class="btn-s" onclick={() => (ui.big = true)}><Icon name="gamepad" size={15} />Ouvrir</button>
+                {#if ui.big}
+                  <button class="btn-s" onclick={() => ui.closeBig(true)}>Quitter</button>
+                {:else}
+                  <button class="btn-s" onclick={() => (ui.big = true)}><Icon name="gamepad" size={15} />Ouvrir</button>
+                {/if}
               </div>
               {@render toggleRow(
                 'padAtLogin',

@@ -13,7 +13,19 @@ export interface WindowApi {
   /** Sort de la réduction et ramène la fenêtre au premier plan. */
   restore(): Promise<void>;
   setFullscreen(on: boolean): Promise<void>;
+  /** Agrandit toute l'interface (mode manette, vu de loin) ; 1 : taille normale. */
+  setZoom(factor: number): Promise<void>;
   onFocusChange(cb: (focused: boolean) => void): Promise<() => void>;
+}
+
+/** Ce que l'explorateur de fichiers du mode manette laisse choisir. */
+export type PickKind = 'exe' | 'folder' | 'image';
+
+export interface Listing {
+  path: string | null;
+  /** Dossier parent ; null : retour à la liste des disques. */
+  parent: string | null;
+  entries: { name: string; path: string; dir: boolean; place: boolean }[];
 }
 
 export interface Api {
@@ -109,6 +121,12 @@ export interface Api {
   pickExe(): Promise<string | null>;
   pickFolder(): Promise<string | null>;
   pickImage(): Promise<string | null>;
+  /** Explorateur du mode manette : contenu d'un dossier, ou disques et dossiers courants (`null`). */
+  browse(path: string | null, kind: PickKind): Promise<Listing>;
+  /** Valide un choix fait dans l'explorateur du mode manette (comme les boîtes `pick...`). */
+  browsePick(path: string, kind: PickKind): Promise<string>;
+  /** Octets d'une image choisie dans l'explorateur. */
+  readImage(path: string): Promise<ArrayBuffer>;
   onLaunch(cb: (e: LaunchEvent) => void): Promise<() => void>;
   /** Le launcher attend une réponse (Steam Cloud) : Hangar pose la question. */
   onLauncherPrompt(cb: (p: LauncherPrompt) => void): Promise<() => void>;
@@ -206,6 +224,7 @@ async function tauriApi(): Promise<Api> {
   const { invoke, convertFileSrc } = await import('@tauri-apps/api/core');
   const { listen } = await import('@tauri-apps/api/event');
   const { getCurrentWindow } = await import('@tauri-apps/api/window');
+  const { getCurrentWebview } = await import('@tauri-apps/api/webview');
   const updater = await import('@tauri-apps/plugin-updater');
   const { relaunch } = await import('@tauri-apps/plugin-process');
   type Img = { path: string; landscape: boolean } | null;
@@ -280,6 +299,9 @@ async function tauriApi(): Promise<Api> {
     pickExe: () => invoke<string | null>('pick_exe'),
     pickFolder: () => invoke<string | null>('pick_folder'),
     pickImage: () => invoke<string | null>('pick_image'),
+    browse: (path, kind) => invoke('browse', { path, kind }),
+    browsePick: (path, kind) => invoke('browse_pick', { path, kind }),
+    readImage: (path) => invoke('read_image', { path }),
     onLaunch: async (cb) => {
       const offs = await Promise.all([
         on<{ gameId: string }>('launch://started', (p) => cb({ type: 'started', ...p })),
@@ -364,12 +386,19 @@ async function tauriApi(): Promise<Api> {
         await w.setFocus();
       },
       setFullscreen: (on) => w.setFullscreen(on),
+      setZoom: (factor) => getCurrentWebview().setZoom(factor),
       onFocusChange: (cb) => w.onFocusChanged((e) => cb(e.payload))
     }
   };
 }
 
 export let api: Api;
+
+let couchPick: ((kind: PickKind) => Promise<string | null>) | null = null;
+/** Mode manette ouvert : les choix de fichiers passent par son explorateur, pas par la boîte du système. */
+export function setCouchPick(pick: typeof couchPick): void {
+  couchPick = pick;
+}
 
 // Appels jamais montrés comme un chargement : travail de fond (images, infos, sauvegarde,
 // synchro), dialogues et connexions qui attendent l'utilisateur, lancement (LaunchOverlay),
@@ -395,6 +424,9 @@ function withBusy(a: Api, track: <T>(p: Promise<T>) => Promise<T>): Api {
       return track(r);
     };
   }
+  const native = { exe: a.pickExe, folder: a.pickFolder, image: a.pickImage };
+  const pick = (kind: PickKind) => () => (couchPick ? couchPick(kind) : native[kind]());
+  Object.assign(out, { pickExe: pick('exe'), pickFolder: pick('folder'), pickImage: pick('image') });
   return out as unknown as Api;
 }
 

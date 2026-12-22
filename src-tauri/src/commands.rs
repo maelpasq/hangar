@@ -8,7 +8,7 @@ use crate::model::Game;
 use crate::size::Sizes;
 use crate::state::{self, Known, Paths};
 use crate::tracker::Tracker;
-use crate::{launcher, scanner};
+use crate::{browse, launcher, scanner};
 use serde::Serialize;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -1031,4 +1031,45 @@ pub async fn pick_folder(app: AppHandle, ctx: Ctxs<'_>) -> Result<Option<String>
 #[tauri::command]
 pub async fn pick_image(app: AppHandle, ctx: Ctxs<'_>) -> Result<Option<String>, String> {
     pick(app, ctx, "Choisir une image", Some(("Images", &["jpg", "jpeg", "png", "webp"])), false).await
+}
+
+/// Explorateur du mode manette (`browse.rs`) : contenu d'un dossier, ou dossiers courants et disques.
+#[tauri::command]
+pub async fn browse(app: AppHandle, path: Option<String>, kind: browse::Kind) -> Result<browse::Listing, String> {
+    blocking(move || {
+        if let Some(p) = path {
+            return browse::list(&p, kind);
+        }
+        let dirs = app.path();
+        let places = [
+            ("Bureau", dirs.desktop_dir()),
+            ("Téléchargements", dirs.download_dir()),
+            ("Images", dirs.picture_dir()),
+            ("Documents", dirs.document_dir()),
+        ];
+        let mut entries: Vec<browse::Entry> = places
+            .into_iter()
+            .filter_map(|(name, dir)| dir.ok().filter(|d| d.is_dir()).map(|d| browse::Entry::root(name, &d, true)))
+            .collect();
+        entries.extend(browse::drives());
+        Ok(browse::Listing { path: None, parent: None, entries })
+    })
+    .await?
+}
+
+/// Choix fait dans l'explorateur du mode manette : devient un chemin autorisé, comme avec `pick`.
+#[tauri::command]
+pub async fn browse_pick(ctx: Ctxs<'_>, path: String, kind: browse::Kind) -> Result<String, String> {
+    let path = blocking(move || browse::check_pick(&path, kind).map(|()| path)).await??;
+    ctx.granted.add(&path);
+    Ok(path)
+}
+
+/// Octets d'une image choisie dans l'explorateur (avatar, bannière du profil).
+#[tauri::command]
+pub async fn read_image(ctx: Ctxs<'_>, path: String) -> Result<tauri::ipc::Response, String> {
+    if !ctx.granted.has(&path) {
+        return Err("Choisis l'image avec le bouton de la fenêtre.".into());
+    }
+    blocking(move || browse::read_image(&path)).await?.map(tauri::ipc::Response::new)
 }

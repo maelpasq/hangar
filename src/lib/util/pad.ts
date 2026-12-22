@@ -1,6 +1,6 @@
-// Lecture d'une manette « standard » : boutons et stick gauche vers des actions.
+// Lecture d'une manette « standard » : boutons et stick gauche vers des actions, stick droit pour défiler.
 
-export type PadAction = 'up' | 'down' | 'left' | 'right' | 'a' | 'b' | 'x' | 'y' | 'lb' | 'rb' | 'start';
+export type PadAction = 'up' | 'down' | 'left' | 'right' | 'a' | 'b' | 'x' | 'y' | 'lb' | 'rb' | 'lt' | 'rt' | 'select' | 'start' | 'guide';
 
 /** Disposition « standard » (Xbox, PlayStation, Switch Pro sous Chromium et WebKit). */
 const BUTTONS: [number, PadAction][] = [
@@ -14,9 +14,12 @@ const BUTTONS: [number, PadAction][] = [
   [3, 'y'],
   [4, 'lb'],
   [5, 'rb'],
+  [6, 'lt'],
+  [7, 'rt'],
+  [8, 'select'],
   [9, 'start'],
-  // Bouton Xbox (Guide, PS, Home) : ouvre et ferme le mode manette comme Start.
-  [16, 'start']
+  // Bouton Xbox (Guide, PS, Home) : ouvre et ferme le mode manette.
+  [16, 'guide']
 ];
 export const REPEATS = new Set<PadAction>(['up', 'down', 'left', 'right']);
 const DEAD_ZONE = 0.5;
@@ -35,4 +38,12 @@ export function pressed(pad: Pick<Gamepad, 'buttons' | 'axes'>): Set<PadAction> 
     if (y > DEAD_ZONE) out.add('down');
   }
   return out;
+}
+
+const STICK_REST = 0.2;
+
+/** Stick droit : [x, y] de -1 à 1, zéro au repos. */
+export function rightStick(pad: Pick<Gamepad, 'axes'>): [number, number] {
+  const rest = (v = 0) => (Math.abs(v) < STICK_REST ? 0 : v);
+  return [rest(pad.axes[2]), rest(pad.axes[3])];
 }

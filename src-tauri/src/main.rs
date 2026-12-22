@@ -5,6 +5,7 @@
 mod accounts;
 mod art;
 mod artwork;
+mod browse;
 mod cloud;
 mod commands;
 mod desktop;
@@ -233,6 +234,9 @@ fn main() {
             commands::pick_exe,
             commands::pick_folder,
             commands::pick_image,
+            commands::browse,
+            commands::browse_pick,
+            commands::read_image,
             commands::game_info,
             commands::exe_icon,
             commands::presence_icon,

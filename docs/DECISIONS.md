@@ -507,3 +507,14 @@ Bugs signalés n° 7 et 8 : une rangée horizontale (Reprendre, Favoris, Aussi d
 - Deux pages de contenu : `launcher-de-jeux.html` (guide) et `alternative-playnite.html` (comparatif avec Playnite, GOG Galaxy et Heroic). Elles disent que pamal Studio développe Hangar, et leurs faits viennent des sites officiels : les revérifier (et leur date) quand un de ces launchers change. Leur style (`.legal`) est passé de la page Confidentialité à `style.css`.
 - Données structurées : `SoftwareApplication` sans note ni avis (il n'y en a pas, ne jamais en inventer), `Article` et fil d'Ariane sur les pages de contenu. La FAQ de l'accueil n'a pas de balisage `FAQPage` : Google n'en affiche plus les résultats enrichis.
 - `sitemap.xml` est créé au déploiement par `site.yml` à partir de `site/*.html` (sauf la 404), avec la date du dernier commit de chaque page : une nouvelle page y entre toute seule.
+
+## Mode manette complet (22 déc. 2026)
+
+Demande de l'utilisateur : un vrai affichage « Big Picture », sans avoir à en sortir pour utiliser Hangar.
+
+- `BigPicture.svelte` devient une coque (en-tête, aide du bas) qui remplace la barre latérale et le contenu. Accueil, Bibliothèque et Recherche ont leur version (`src/lib/couch/`) ; fiche, Amis, Profil, Jeux web, Paramètres et toutes les fenêtres sont réutilisés tels quels, donc rien à tenir à jour en double.
+- Un pilote unique (`stores/couch.svelte.ts`) déplace le focus d'après la position des éléments (`util/spatial.ts`), dans la couche du dessus seulement (explorateur, menu, fenêtre, lancement, panneau, écran). Un nouvel écran marche à la manette s'il utilise de vrais boutons et champs.
+- Boutons changés : Start ouvre les options (avant : quitter), B revient en arrière, seul le bouton Xbox ou le menu quitte.
+- Explorateur de fichiers maison (`src-tauri/src/browse.rs`), car celui du système ne se pilote pas à la manette. Il ne liste que des noms (dossiers, et fichiers du type demandé). Compromis : `browse_pick` autorise un chemin choisi dans l'interface sans passer par la fenêtre du système ; il vérifie qu'il existe et qu'il est du bon type avant de l'ajouter à la liste autorisée.
+- Agrandissement par le zoom natif de la webview, remis à 1 en quittant. Pas de touche « Coller » au clavier à l'écran : la webview demanderait une autorisation, à la souris.
+- Limite : les pages de connexion (navigateur, GOG, Epic), les launchers et les fenêtres des jeux web ne se pilotent pas avec la manette.

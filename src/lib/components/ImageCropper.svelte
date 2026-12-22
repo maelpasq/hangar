@@ -2,6 +2,7 @@
   // Recadrage d'une image (avatar rond ou bannière 4:1) : glisser pour déplacer, molette ou curseur
   // pour zoomer, flèches et +/- au clavier. La zone hors du cadre reste visible, assombrie.
   import { onDestroy } from 'svelte';
+  import { ui } from '../stores/ui.svelte';
   import {
     clampView,
     cropImage,
@@ -178,7 +179,7 @@
     >
     <button type="button" class="btn-reset" disabled={!rect} onclick={() => (view = initialView(iw, ih))}>Recentrer</button>
   </div>
-  <p class="hint">Glisse l'image pour la placer dans le cadre, zoome avec la molette ou le curseur.</p>
+  <p class="hint">{#if ui.big}Déplace l'image avec le stick droit, zoome avec LT et RT.{:else}Glisse l'image pour la placer dans le cadre, zoome avec la molette ou le curseur.{/if}</p>
 </div>
 
 <style>

@@ -3,7 +3,7 @@ import { generatedBackground, hue } from './color';
 import { daysAgo, elapsed, hoursLabel, relativeDay, sizeLabel } from './format';
 import { matches, normalize, rank } from './search';
 import { dedupe } from './games';
-import { pressed } from './pad';
+import { pressed, rightStick } from './pad';
 import type { Game } from '../types';
 
 describe('couleur', () => {
@@ -97,6 +97,11 @@ describe('manette', () => {
     expect([...pressed(pad([], [0.9, -0.2]))]).toEqual(['right']);
     expect(pressed(pad([], [0.3, 0.3])).size).toBe(0);
     expect([...pressed(pad([], [0.6, -0.8]))]).toEqual(['up']);
-    expect([...pressed(pad([16]))]).toEqual(['start']);
+    expect([...pressed(pad([16]))]).toEqual(['guide']);
+    expect([...pressed(pad([8, 9]))].sort()).toEqual(['select', 'start']);
+  });
+  it('stick droit : repos ignoré', () => {
+    expect(rightStick(pad([], [0, 0, 0.1, -0.7]))).toEqual([0, -0.7]);
+    expect(rightStick(pad([], [0, 0]))).toEqual([0, 0]);
   });
 });

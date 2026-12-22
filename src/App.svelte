@@ -231,7 +231,7 @@
     offs.push(gamepad.start());
     offs.push(
       gamepad.listen((a) => {
-        if (a === 'start' && library.state.prefs.padButton && !ui.modal && !runner.launching) ui.big = true;
+        if ((a === 'start' || a === 'guide') && library.state.prefs.padButton && !ui.modal && !runner.launching) ui.big = true;
       })
     );
     return () => {
@@ -296,6 +296,8 @@
     {/if}
   </div>
 
+  <!-- Mode manette : il affiche lui-même l'écran en cours (BigPicture.svelte). -->
+  {#if !ui.big}
   <Sidebar {rail} auto={autoRail} />
 
   <main>
@@ -318,8 +320,7 @@
       {/if}
     {/key}
   </main>
-
-  {#if ui.big}
+  {:else}
     <BigPicture />
   {/if}
 

@@ -145,8 +145,7 @@ class Runner {
       return;
     }
     const targets = await api.installTargets(gameId).catch(() => []);
-    // Mode manette : pas de fenêtre à la souris, le dossier par défaut du launcher.
-    if (targets.length && !ui.big) ui.modal = { kind: 'installDir', gameId, targets };
+    if (targets.length) ui.modal = { kind: 'installDir', gameId, targets };
     else await this.startInstall(gameId, targets[0]?.path ?? null);
   }
 

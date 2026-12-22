@@ -81,6 +81,7 @@
 
 <div
   class="card"
+  data-game={game.id}
   {@attach contextMenu(() => ({ gameId: game.id }))}
   class:rise={animate}
   class:fixed={!!width}

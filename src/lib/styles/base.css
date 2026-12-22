@@ -404,3 +404,36 @@ dd {
 .link:hover {
   color: var(--strong);
 }
+
+/* Mode manette (BigPicture.svelte) : le focus se voit de loin, y compris dans les fenêtres et les
+   menus ; sans souris, pas de curseur. Les messages passent au-dessus de l'aide du bas. */
+.couch-pad,
+.couch-pad * {
+  cursor: none !important;
+}
+
+.couch-pad :focus:not(.ctile, .couch-root, .menu, .couch-picker) {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.couch :focus:not(.ctile) {
+  scroll-margin: 90px 24px;
+}
+
+/* Clavier à l'écran ouvert : l'écran et les fenêtres se resserrent au-dessus de lui. */
+.couch-typing .couch-root {
+  padding-bottom: 316px;
+}
+
+.couch-typing .back {
+  padding-bottom: 316px;
+}
+
+.couch-typing .back > .box {
+  max-height: calc(100vh - 340px) !important;
+}
+
+.couch .host[role='status'] {
+  bottom: 66px;
+}
