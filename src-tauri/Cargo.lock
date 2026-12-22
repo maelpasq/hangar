@@ -1668,7 +1668,7 @@ dependencies = [
 
 [[package]]
 name = "hangar"
-version = "1.2.33+1"
+version = "1.2.33+2"
 dependencies = [
  "base64 0.22.1",
  "dbus",
