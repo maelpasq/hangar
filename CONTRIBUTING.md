@@ -1,6 +1,6 @@
 # Contribuer à Hangar
 
-Merci de vouloir aider. Hangar est un launcher de jeux pour Windows 10/11 et macOS, fait avec [Tauri 2](https://tauri.app) (Rust) et [Svelte 5](https://svelte.dev).
+Merci de vouloir aider. Hangar est un launcher de jeux pour Windows 10/11, macOS et Linux, fait avec [Tauri 2](https://tauri.app) (Rust) et [Svelte 5](https://svelte.dev).
 
 ## Signaler un bug ou proposer une idée
 
@@ -22,7 +22,7 @@ npm run dev:web   # l'interface seule dans un navigateur, avec des jeux de démo
 
 - **Français** partout dans l'interface, les messages et la documentation.
 - **Pas de tiret cadratin** (le caractère U+2014) : un tiret simple `-` à la place.
-- **Windows et macOS** : le code propre à Windows est sous `#[cfg(windows)]` ; le reste passe de préférence par `cfg!(target_os = "macos")`, pour être compilé et testé sur les deux systèmes.
+- **Windows, macOS et Linux** : le code propre à Windows est sous `#[cfg(windows)]` ; celui de macOS passe de préférence par `cfg!(target_os = "macos")`, pour être compilé et testé partout ; celui de Linux est dans `src-tauri/src/linux.rs`, par où passe toute commande extérieure sous Linux.
 - **Aucune fenêtre console** : chaque commande lancée par Hangar utilise `CREATE_NO_WINDOW`.
 - **Pas de réseau inutile, pas de télémétrie** : un nouveau service contacté doit être justifié et ajouté à la liste fermée.
 - **Ne jamais supprimer de fichier de l'utilisateur** : « Masquer » et « Désinstaller » passent par Hangar ou par le launcher du jeu, sans rien effacer.
@@ -38,6 +38,6 @@ npm run test
 cd src-tauri && cargo test && cargo clippy --all-targets -- -D warnings
 ```
 
-Le CI relance ces vérifications sur Windows et macOS. Une pull request par sujet, avec un message de commit clair en français.
+Le CI relance ces vérifications sur Windows, macOS et Linux. Une pull request par sujet, avec un message de commit clair en français.
 
 Les versions sont publiées par le mainteneur (procédure dans [`docs/RELEASES.md`](docs/RELEASES.md)).

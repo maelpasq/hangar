@@ -416,7 +416,7 @@
   const REPO = 'maelpasq/hangar';
   const WIN = `https://github.com/${REPO}/releases/latest/download/Hangar-Setup.exe`;
   // En attendant l'adresse exacte du fichier (nom avec la version) : la page de la dernière release.
-  // « #linux » ne sert qu'à ne pas compter ce clic comme un téléchargement macOS.
+  // « #linux » ne sert qu'à compter ce clic pour Linux et non pour macOS.
   let mac = `https://github.com/${REPO}/releases/latest`;
   let linux = `${mac}#linux`;
   const system = ['mac', 'linux'].find((c) => document.documentElement.classList.contains(c)) || 'windows';
@@ -440,11 +440,11 @@
     }
   } catch {}
 
-  // Clic sur un bouton de téléchargement : seul le système (windows ou mac) est envoyé.
+  // Clic sur un bouton de téléchargement : seul le système (windows, mac ou linux) est envoyé.
   document.addEventListener('click', (e) => {
     const a = e.target.closest && e.target.closest('a[href]');
     if (!a) return;
-    const os = /Hangar-Setup\.exe$/.test(a.href) ? 'windows' : /\.dmg$|\/releases\/latest$/.test(a.href) ? 'mac' : '';
+    const os = /Hangar-Setup\.exe$/.test(a.href) ? 'windows' : /\.dmg$|\/releases\/latest$/.test(a.href) ? 'mac' : /\.AppImage$|#linux$/.test(a.href) ? 'linux' : '';
     if (!os) return;
     try { navigator.sendBeacon('https://hangar-api.pamalstudio.fr/site/telechargement', os); } catch {}
   });

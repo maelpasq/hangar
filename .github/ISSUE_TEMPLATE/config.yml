@@ -5,4 +5,4 @@ contact_links:
     about: En privé, jamais dans une issue publique.
   - name: Télécharger Hangar
     url: https://github.com/maelpasq/hangar/releases/latest
-    about: Hangar-Setup.exe (Windows) ou le .dmg (macOS).
+    about: Hangar-Setup.exe (Windows), le .dmg (macOS) ou l'AppImage (Linux).
