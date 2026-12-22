@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regrouper ses jeux Steam, Epic et GOG dans un launcher</title>
+<meta name="description" content="Comment réunir tes jeux Steam, Epic, GOG, Ubisoft, EA, Battle.net et Xbox dans un seul launcher gratuit, sur PC et Mac, en quelques minutes.">
+<meta name="theme-color" content="#0a0b0f">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://hangar.pamalstudio.fr/launcher-de-jeux.html">
+<meta name="robots" content="max-image-preview:large">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Hangar">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:url" content="https://hangar.pamalstudio.fr/launcher-de-jeux.html">
+<meta property="og:title" content="Regrouper ses jeux Steam, Epic et GOG dans un launcher">
+<meta property="og:description" content="Comment réunir tes jeux Steam, Epic, GOG, Ubisoft, EA, Battle.net et Xbox dans un seul launcher gratuit, sur PC et Mac, en quelques minutes.">
+<meta property="og:image" content="https://hangar.pamalstudio.fr/partage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Hangar : tous tes jeux, un seul launcher">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://pamalstudio.fr/#organization",
+   "name": "pamal Studio",
+   "url": "https://pamalstudio.fr/"
+  },
+  {
+   "@type": "Article",
+   "headline": "Regrouper tous ses jeux dans un seul launcher",
+   "description": "Comment réunir tes jeux Steam, Epic, GOG, Ubisoft, EA, Battle.net et Xbox dans un seul launcher gratuit, sur PC et Mac, en quelques minutes.",
+   "inLanguage": "fr",
+   "url": "https://hangar.pamalstudio.fr/launcher-de-jeux.html",
+   "mainEntityOfPage": "https://hangar.pamalstudio.fr/launcher-de-jeux.html",
+   "image": "https://hangar.pamalstudio.fr/partage.jpg",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "author": {
+    "@id": "https://pamalstudio.fr/#organization"
+   },
+   "publisher": {
+    "@id": "https://pamalstudio.fr/#organization"
+   },
+   "about": {
+    "@id": "https://hangar.pamalstudio.fr/#app"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Hangar",
+     "item": "https://hangar.pamalstudio.fr/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Guide",
+     "item": "https://hangar.pamalstudio.fr/launcher-de-jeux.html"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="bg" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="ha" x1="0" y1="42" x2="0" y2="682" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#dcd8e3"/><stop offset=".42" stop-color="#d4cfde"/><stop offset="1" stop-color="#6f6683"/></linearGradient>
+      <radialGradient id="hg" cx="30" cy="730" r="430" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6e3bf6"/><stop offset=".5" stop-color="#7a52f0" stop-opacity=".75"/><stop offset="1" stop-color="#8a6ff0" stop-opacity="0"/></radialGradient>
+      <linearGradient id="hs" x1="0" y1="345" x2="0" y2="575" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8a5cff"/><stop offset="1" stop-color="#652cee"/></linearGradient>
+      <path id="hp" d="M50 682 L50 315 Q50 275 84.9 255.4 L430.1 61.6 Q465 42 499.9 61.6 L845.1 255.4 Q880 275 880 315 L880 682 L725 612 L725 359 Q725 345 712.8 338.1 L477.2 204.9 Q465 198 452.8 204.9 L217.2 338.1 Q205 345 205 359 L205 612 Z"/>
+      <symbol id="mark" viewBox="0 0 930 720">
+        <use href="#hp" fill="url(#ha)"/><use href="#hp" fill="url(#hg)"/>
+        <path d="M467 345 Q477 450 627 460 Q477 470 467 575 Q457 470 310 460 Q457 450 467 345 Z" fill="url(#hs)"/>
+      </symbol>
+      <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+    </defs>
+  </svg>
+
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./" aria-label="Hangar, accueil">
+        <svg class="mark" viewBox="0 0 930 720" aria-hidden="true"><use href="#mark"/></svg>
+        <img class="wordmark" src="wordmark.png" alt="" width="91" height="20">
+      </a>
+      <nav class="nav" aria-label="Sections">
+        <a href="./#fonctions">Fonctions</a>
+        <a href="./#apercu">Aperçu</a>
+        <a href="./#installer">Installer</a>
+        <a class="ext" href="https://github.com/maelpasq/hangar" target="_blank" rel="noopener">GitHub<span class="sr"> (nouvel onglet)</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4"/></svg></a>
+      </nav>
+      <a class="btn small nav-dl" href="./#installer"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-dl"/></svg>Télécharger</a>
+    </div>
+  </header>
+
+  <main>
+    <article class="wrap legal" aria-labelledby="t-page">
+      <h1 id="t-page">Regrouper tous ses jeux dans un seul launcher</h1>
+      <p class="lead">Pour voir tous tes jeux au même endroit, il faut un launcher qui lit les bibliothèques des autres. Hangar le fait gratuitement sous Windows et macOS : il détecte les jeux installés, puis lance chacun par le bon launcher.</p>
+      <p class="updated">Par pamal Studio, qui développe Hangar. Mis à jour le 22 décembre 2026.</p>
+
+      <h2>Ce qu'un launcher unifié change</h2>
+      <p>Steam ne montre que tes jeux Steam, Epic que tes jeux Epic. Un launcher unifié affiche une seule bibliothèque, avec une seule recherche et un seul suivi du temps de jeu. Tes jeux restent où ils sont : rien n'est déplacé ni réinstallé.</p>
+      <p>Il ne remplace pas les autres launchers. Un jeu acheté sur Steam a en général toujours besoin de Steam pour démarrer.</p>
+      <figure class="frame"><img src="images/bibliotheque.webp" width="1440" height="900" loading="lazy" alt="Bibliothèque de Hangar : des jeux de plusieurs launchers réunis, avec un filtre par store"></figure>
+
+      <h2>Réunir tes jeux avec Hangar</h2>
+      <h3>1. Installe Hangar</h3>
+      <p>Télécharge-le depuis <a href="./#installer">la page d'accueil</a>. Sous Windows, il s'installe dans ton compte, sans droits administrateur.</p>
+      <h3>2. Laisse-le chercher</h3>
+      <p>À la première ouverture, un assistant en six étapes liste les launchers trouvés. Les jeux déjà installés apparaissent sans que tu te connectes à quoi que ce soit.</p>
+      <h3>3. Ajoute les jeux sans launcher</h3>
+      <p>Indique tes dossiers de jeux, ou ajoute un jeu à la main. Hangar lance alors directement son exécutable.</p>
+      <h3>4. Relie tes comptes, si tu veux</h3>
+      <p>Avec un compte Steam, Epic, GOG ou Xbox relié, les jeux que tu possèdes sans les avoir installés s'affichent aussi, prêts à installer.</p>
+      <h3>5. Complète les jaquettes</h3>
+      <p>Les jeux absents de Steam peuvent rester sans jaquette. Une clé SteamGridDB, gratuite, règle le problème : l'assistant te montre où la trouver.</p>
+
+      <h2>Les launchers pris en charge</h2>
+      <ul>
+        <li><strong>Windows 10 et 11</strong> : Steam, Epic Games, GOG Galaxy, Ubisoft Connect, EA app, Battle.net, Riot Games, Rockstar Games Launcher, Xbox et Microsoft Store.</li>
+        <li><strong>macOS (Intel et Apple Silicon)</strong> : les launchers qui existent sur Mac, comme Steam, Epic Games et GOG Galaxy, ainsi que League of Legends. Ubisoft Connect, EA app et Xbox restent réservés à Windows.</li>
+        <li><strong>Linux</strong> : la version est en train d'être refaite et reviendra en AppImage.</li>
+      </ul>
+
+      <h2>Et tes données ?</h2>
+      <p>Sans compte Hangar, ta bibliothèque et ton temps de jeu restent sur ton ordinateur. Le compte est facultatif et sert à retrouver tes favoris, collections et réglages sur un autre PC. Le détail est dans la page <a href="confidentialite.html">Confidentialité</a>.</p>
+
+      <h2>Tu hésites avec un autre launcher ?</h2>
+      <p>Playnite, GOG Galaxy et Heroic réunissent aussi plusieurs bibliothèques. Notre <a href="alternative-playnite.html">comparatif des quatre launchers</a> t'aide à choisir.</p>
+      <p class="next"><a class="btn" href="./#installer"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-dl"/></svg>Télécharger Hangar</a></p>
+    </article>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>Hangar, par pamal Studio · <span class="tag"></span>Licence MIT</span>
+      <nav aria-label="Liens">
+        <a class="ext" href="https://github.com/maelpasq/hangar" target="_blank" rel="noopener">Code source<span class="sr"> (nouvel onglet)</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4"/></svg></a>
+        <a class="ext" href="https://github.com/maelpasq/hangar/releases" target="_blank" rel="noopener">Versions<span class="sr"> (nouvel onglet)</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4"/></svg></a>
+        <a class="ext" href="https://github.com/maelpasq/hangar/issues/new/choose" target="_blank" rel="noopener">Signaler un bug<span class="sr"> (nouvel onglet)</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4"/></svg></a>
+        <a href="launcher-de-jeux.html" aria-current="page">Guide</a>
+        <a href="alternative-playnite.html">Comparatif</a>
+        <a href="confidentialite.html">Confidentialité</a>
+      </nav>
+    </div>
+    <div class="logotype" aria-hidden="true"></div>
+  </footer>
+</body>
+</html>

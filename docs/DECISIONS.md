@@ -500,3 +500,10 @@ Bugs signalés n° 7 et 8 : une rangée horizontale (Reprendre, Favoris, Aussi d
 ## Journal des installations Epic (22 déc. 2026)
 
 `installations.jsonl` du nouveau launcher Epic est un journal, pas une ligne par installation : chaque changement ajoute une ligne et la dernière fait foi (l'ancienne reste dans le fichier). Hangar gardait la première ligne complète : Fortnite restait « à mettre à jour » après sa mise à jour, et Epic passait pour occupé en permanence. `v2_entries` ne garde plus que la dernière ligne de chaque jeu. Pendant une mise à jour `complete` repasse à faux : le jeu reste affiché comme installé si une ligne précédente était complète ou si la version visée diffère de l'installée. Le format d'une ligne de retrait n'a pas été observé : une ligne sans `artifactId` retire l'installation, et le dossier absent la cache de toute façon.
+
+## Référencement du site (22 déc. 2026)
+
+- Titre et description de l'accueil centrés sur « launcher de jeux gratuit » ; le slogan reste en H1 et dans le titre de partage. Chaque page a son adresse canonique, ses balises Open Graph et la même image de partage `site/partage.jpg` (1200 x 630).
+- Deux pages de contenu : `launcher-de-jeux.html` (guide) et `alternative-playnite.html` (comparatif avec Playnite, GOG Galaxy et Heroic). Elles disent que pamal Studio développe Hangar, et leurs faits viennent des sites officiels : les revérifier (et leur date) quand un de ces launchers change. Leur style (`.legal`) est passé de la page Confidentialité à `style.css`.
+- Données structurées : `SoftwareApplication` sans note ni avis (il n'y en a pas, ne jamais en inventer), `Article` et fil d'Ariane sur les pages de contenu. La FAQ de l'accueil n'a pas de balisage `FAQPage` : Google n'en affiche plus les résultats enrichis.
+- `sitemap.xml` est créé au déploiement par `site.yml` à partir de `site/*.html` (sauf la 404), avec la date du dernier commit de chaque page : une nouvelle page y entre toute seule.

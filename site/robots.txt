@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://hangar.pamalstudio.fr/sitemap.xml

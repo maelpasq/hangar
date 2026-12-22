@@ -21,11 +21,13 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0 # dates du sitemap : dernier commit de chaque page
       - name: assembler le site
         run: |
           mkdir -p _site/fonts _site/images
-          cp site/*.html site/style.css _site/
-          cp public/favicon.svg _site/
+          cp site/*.html site/style.css site/robots.txt site/llms.txt _site/
+          cp public/favicon.svg site/favicon.ico site/apple-touch-icon.png site/partage.jpg _site/
           cp installer/ui/wordmark.png site/logotype.webp site/mascotte.webp _site/
           cp installer/ui/fonts/geist-latin-wght-normal.woff2 _site/fonts/
           cp site/fonts/*.woff2 _site/fonts/
@@ -34,6 +36,18 @@ jobs:
           v=$(sha1sum site/style.css | cut -c1-10)
           sed -i -E "s|href=\"(/?)style\.css\"|href=\"\1style.css?v=$v\"|" _site/*.html
           grep -q "style.css?v=$v" _site/index.html
+          # Sitemap : toutes les pages sauf la 404
+          {
+            echo '<?xml version="1.0" encoding="UTF-8"?>'
+            echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+            for f in site/*.html; do
+              p=$(basename "$f")
+              [ "$p" = 404.html ] && continue
+              [ "$p" = index.html ] && p=
+              echo "  <url><loc>https://hangar.pamalstudio.fr/$p</loc><lastmod>$(git log -1 --format=%cs -- "$f")</lastmod></url>"
+            done
+            echo '</urlset>'
+          } > _site/sitemap.xml
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
       - id: deployment

@@ -1,0 +1,13 @@
+# Hangar
+
+> Launcher de jeux gratuit et open source (licence MIT) pour Windows 10/11 et macOS, en français, par pamal Studio. Il détecte les jeux installés depuis Steam, Epic Games, GOG, Ubisoft Connect, EA app, Battle.net, Riot Games, Rockstar et Xbox, les affiche avec leurs jaquettes et les lance en un clic.
+
+La version Linux est en cours de refonte et n'est pas téléchargeable pour l'instant.
+
+## Pages
+
+- [Accueil et téléchargement](https://hangar.pamalstudio.fr/): fonctions, captures, installation, questions fréquentes
+- [Guide](https://hangar.pamalstudio.fr/launcher-de-jeux.html): regrouper tous ses jeux dans un seul launcher
+- [Comparatif](https://hangar.pamalstudio.fr/alternative-playnite.html): Hangar, Playnite, GOG Galaxy et Heroic
+- [Confidentialité](https://hangar.pamalstudio.fr/confidentialite.html): données gardées, durée et droits
+- [Code source](https://github.com/maelpasq/hangar): dépôt GitHub et versions
